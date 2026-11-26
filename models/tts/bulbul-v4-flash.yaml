@@ -1,0 +1,682 @@
+model: bulbul:v4-flash
+label:
+  en_US: bulbul:v4-flash
+  zh_Hans: bulbul:v4-flash
+model_type: tts
+model_properties:
+  default_voice: 'shubh_enhi_ads'
+  voices:
+    - mode: 'arnab_bn_conversation'
+      name: 'Arnab (Bengali, conversation)'
+      language: ['bn-IN']
+    - mode: 'roopa_bn_conversational'
+      name: 'Roopa (Bengali, conversational)'
+      language: ['bn-IN']
+    - mode: 'bimal_bn_suspense'
+      name: 'Bimal (Bengali, suspense)'
+      language: ['bn-IN']
+    - mode: 'aditi_en_stories'
+      name: 'Aditi (English, stories)'
+      language: ['en-IN', 'en-US']
+    - mode: 'aparna_en_companion'
+      name: 'Aparna (English, companion)'
+      language: ['en-IN', 'en-US']
+    - mode: 'aparna_en_edtech'
+      name: 'Aparna (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ashwin_en_sports'
+      name: 'Ashwin (English, sports)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ashwin_en_sports_energetic'
+      name: 'Ashwin (English, sports energetic)'
+      language: ['en-IN', 'en-US']
+    - mode: 'chandrika_en_stories'
+      name: 'Chandrika (English, stories)'
+      language: ['en-IN', 'en-US']
+    - mode: 'dev_en_recovery'
+      name: 'Dev (English, recovery)'
+      language: ['en-IN', 'en-US']
+    - mode: 'dev_en_conversational'
+      name: 'Dev (English, conversational)'
+      language: ['en-IN', 'en-US']
+    - mode: 'deven_en_conversation'
+      name: 'Deven (English, conversation)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_en_customer'
+      name: 'Ishita (English, customer)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_en_medical'
+      name: 'Ishita (English, medical)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_en_numbers'
+      name: 'Ishita (English, numbers)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_en_social'
+      name: 'Ishita (English, social)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_en_stories'
+      name: 'Ishita (English, stories)'
+      language: ['en-IN', 'en-US']
+    - mode: 'kalpit_en_edtech'
+      name: 'Kalpit (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'nachiket_en_ads'
+      name: 'Nachiket (English, ads)'
+      language: ['en-IN', 'en-US']
+    - mode: 'neha_en_customer'
+      name: 'Neha (English, customer)'
+      language: ['en-IN', 'en-US']
+    - mode: 'neha_en_latenight'
+      name: 'Neha (English, latenight)'
+      language: ['en-IN', 'en-US']
+    - mode: 'nupur_en_kids'
+      name: 'Nupur (English, kids)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ojas_en_social'
+      name: 'Ojas (English, social)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ritu_en_edtech'
+      name: 'Ritu (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ritu_en_latenight'
+      name: 'Ritu (English, latenight)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ritu_en_medical'
+      name: 'Ritu (English, medical)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ritu_en_reels'
+      name: 'Ritu (English, reels)'
+      language: ['en-IN', 'en-US']
+    - mode: 'rohan_en_recovery'
+      name: 'Rohan (English, recovery)'
+      language: ['en-IN', 'en-US']
+    - mode: 'roopa_en_conversational'
+      name: 'Roopa (English, conversational)'
+      language: ['en-IN', 'en-US']
+    - mode: 'rustom_en_suspense'
+      name: 'Rustom (English, suspense)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sanchita_en_companion'
+      name: 'Sanchita (English, companion)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sanchita_en_insurance'
+      name: 'Sanchita (English, insurance)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sanchita_en_recovery'
+      name: 'Sanchita (English, recovery)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sanchita_en_market'
+      name: 'Sanchita (English, market)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sanchita_en_social'
+      name: 'Sanchita (English, social)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shabana_en_edtech'
+      name: 'Shabana (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shalini_en_companion'
+      name: 'Shalini (English, companion)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shalini_en_customer'
+      name: 'Shalini (English, customer)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_narration'
+      name: 'Shubh (English, narration)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_numbers'
+      name: 'Shubh (English, numbers)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_ads'
+      name: 'Shubh (English, ads)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_recovery'
+      name: 'Shubh (English, recovery)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_audiobook'
+      name: 'Shubh (English, audiobook)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_narration_gentle'
+      name: 'Shubh (English, narration gentle)'
+      language: ['en-IN', 'en-US']
+    - mode: 'shubh_en_sports'
+      name: 'Shubh (English, sports)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_narration'
+      name: 'Simran (English, narration)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_automobile'
+      name: 'Simran (English, automobile)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_conversation'
+      name: 'Simran (English, conversation)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_customer'
+      name: 'Simran (English, customer)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_edtech'
+      name: 'Simran (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_edtech_bot'
+      name: 'Simran (English, edtech bot)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_sales'
+      name: 'Simran (English, sales)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_recovery'
+      name: 'Simran (English, recovery)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_ads'
+      name: 'Simran (English, ads)'
+      language: ['en-IN', 'en-US']
+    - mode: 'simran_en_therapist'
+      name: 'Simran (English, therapist)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sunny_en_social'
+      name: 'Sunny (English, social)'
+      language: ['en-IN', 'en-US']
+    - mode: 'varun_en_ads'
+      name: 'Varun (English, ads)'
+      language: ['en-IN', 'en-US']
+    - mode: 'varun_en_suspense'
+      name: 'Varun (English, suspense)'
+      language: ['en-IN', 'en-US']
+    - mode: 'zarina_en_conversation'
+      name: 'Zarina (English, conversation)'
+      language: ['en-IN', 'en-US']
+    - mode: 'amelia_en_conversational'
+      name: 'Amelia (English, conversational)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sophia_en_conversational'
+      name: 'Sophia (English, conversational)'
+      language: ['en-IN', 'en-US']
+    - mode: 'girish_en_documentary'
+      name: 'Girish (English, documentary)'
+      language: ['en-IN', 'en-US']
+    - mode: 'girish_en_devotional'
+      name: 'Girish (English, devotional)'
+      language: ['en-IN', 'en-US']
+    - mode: 'payal_en_edtech'
+      name: 'Payal (English, edtech)'
+      language: ['en-IN', 'en-US']
+    - mode: 'sarang_en_narration'
+      name: 'Sarang (English, narration)'
+      language: ['en-IN', 'en-US']
+    - mode: 'ishita_enhi_companion'
+      name: 'Ishita (Hinglish, companion)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'ishita_enhi_customer'
+      name: 'Ishita (Hinglish, customer)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'ishita_enhi_customer_expressive'
+      name: 'Ishita (Hinglish, customer expressive)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'sanchita_enhi_companion'
+      name: 'Sanchita (Hinglish, companion)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'shalini_enhi_companion'
+      name: 'Shalini (Hinglish, companion)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'shalini_enhi_customer'
+      name: 'Shalini (Hinglish, customer)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'shubh_enhi_companion'
+      name: 'Shubh (Hinglish, companion)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'shubh_enhi_ads'
+      name: 'Shubh (Hinglish, ads)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'shubh_enhi_banking'
+      name: 'Shubh (Hinglish, banking)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'simran_enhi_companion'
+      name: 'Simran (Hinglish, companion)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'simran_enhi_customer'
+      name: 'Simran (Hinglish, customer)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'simran_enhi_banking_expressive'
+      name: 'Simran (Hinglish, banking expressive)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'sunny_enhi_customer'
+      name: 'Sunny (Hinglish, customer)'
+      language: ['hi-IN', 'en-IN', 'en-US']
+    - mode: 'bhavik_gu_conversation'
+      name: 'Bhavik (Gujarati, conversation)'
+      language: ['gu-IN']
+    - mode: 'pooja_gu_conversational'
+      name: 'Pooja (Gujarati, conversational)'
+      language: ['gu-IN']
+    - mode: 'pooja_gu_customer'
+      name: 'Pooja (Gujarati, customer)'
+      language: ['gu-IN']
+    - mode: 'aayan_hi_conversational'
+      name: 'Aayan (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'amit_hi_conversational'
+      name: 'Amit (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'ashutosh_hi_conversational'
+      name: 'Ashutosh (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'kabir_hi_conversational'
+      name: 'Kabir (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'kavya_hi_conversational'
+      name: 'Kavya (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'manan_hi_conversational'
+      name: 'Manan (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'rahul_hi_conversational'
+      name: 'Rahul (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'sumit_hi_conversational'
+      name: 'Sumit (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'aditya_hi_conversational'
+      name: 'Aditya (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'aditya_hi_sales'
+      name: 'Aditya (Hindi, sales)'
+      language: ['hi-IN']
+    - mode: 'anand_hi_documentary'
+      name: 'Anand (Hindi, documentary)'
+      language: ['hi-IN']
+    - mode: 'anand_hi_news'
+      name: 'Anand (Hindi, news)'
+      language: ['hi-IN']
+    - mode: 'aparna_hi_customer'
+      name: 'Aparna (Hindi, customer)'
+      language: ['hi-IN']
+    - mode: 'aparna_hi_kyc'
+      name: 'Aparna (Hindi, kyc)'
+      language: ['hi-IN']
+    - mode: 'ashok_hi_character'
+      name: 'Ashok (Hindi, character)'
+      language: ['hi-IN']
+    - mode: 'ashok_hi_news'
+      name: 'Ashok (Hindi, news)'
+      language: ['hi-IN']
+    - mode: 'chhavi_hi_kids'
+      name: 'Chhavi (Hindi, kids)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_ads'
+      name: 'Ishita (Hindi, ads)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_edtech'
+      name: 'Ishita (Hindi, edtech)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_banking'
+      name: 'Ishita (Hindi, banking)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_ads_informal'
+      name: 'Ishita (Hindi, ads informal)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_devotional'
+      name: 'Ishita (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_numbers'
+      name: 'Ishita (Hindi, numbers)'
+      language: ['hi-IN']
+    - mode: 'ishita_hi_social'
+      name: 'Ishita (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'kunal_hi_kids'
+      name: 'Kunal (Hindi, kids)'
+      language: ['hi-IN']
+    - mode: 'mahesh_hi_documentary'
+      name: 'Mahesh (Hindi, documentary)'
+      language: ['hi-IN']
+    - mode: 'mani_hi_devotional'
+      name: 'Mani (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'mani_hi_conversational'
+      name: 'Mani (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'mohit_hi_conversational'
+      name: 'Mohit (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'nachiket_hi_devotional'
+      name: 'Nachiket (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'priya_hi_recovery'
+      name: 'Priya (Hindi, recovery)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_latenight'
+      name: 'Ratan (Hindi, latenight)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_customer_expressive'
+      name: 'Ratan (Hindi, customer expressive)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_documentary'
+      name: 'Ratan (Hindi, documentary)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_devotional'
+      name: 'Ratan (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_recovery'
+      name: 'Ratan (Hindi, recovery)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_social'
+      name: 'Ratan (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_sports'
+      name: 'Ratan (Hindi, sports)'
+      language: ['hi-IN']
+    - mode: 'ratan_hi_latenight_warm'
+      name: 'Ratan (Hindi, latenight warm)'
+      language: ['hi-IN']
+    - mode: 'rehan_hi_social'
+      name: 'Rehan (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_customer_utility'
+      name: 'Ritu (Hindi, customer utility)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_kids'
+      name: 'Ritu (Hindi, kids)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_conversation'
+      name: 'Ritu (Hindi, conversation)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_customer'
+      name: 'Ritu (Hindi, customer)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_edtech'
+      name: 'Ritu (Hindi, edtech)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_ads_formal'
+      name: 'Ritu (Hindi, ads formal)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_banking'
+      name: 'Ritu (Hindi, banking)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_ads_informal'
+      name: 'Ritu (Hindi, ads informal)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_insurance'
+      name: 'Ritu (Hindi, insurance)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_edtech_bot'
+      name: 'Ritu (Hindi, edtech bot)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_medical'
+      name: 'Ritu (Hindi, medical)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_sales'
+      name: 'Ritu (Hindi, sales)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_reels'
+      name: 'Ritu (Hindi, reels)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_social'
+      name: 'Ritu (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_customer_warm'
+      name: 'Ritu (Hindi, customer warm)'
+      language: ['hi-IN']
+    - mode: 'ritu_hi_social_lively'
+      name: 'Ritu (Hindi, social lively)'
+      language: ['hi-IN']
+    - mode: 'roopa_hi_companion'
+      name: 'Roopa (Hindi, companion)'
+      language: ['hi-IN']
+    - mode: 'roopa_hi_narration'
+      name: 'Roopa (Hindi, narration)'
+      language: ['hi-IN']
+    - mode: 'roopa_hi_recovery'
+      name: 'Roopa (Hindi, recovery)'
+      language: ['hi-IN']
+    - mode: 'roopa_hi_market'
+      name: 'Roopa (Hindi, market)'
+      language: ['hi-IN']
+    - mode: 'roopa_hi_conversational'
+      name: 'Roopa (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_assistant'
+      name: 'Sanchita (Hindi, assistant)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_edtech'
+      name: 'Sanchita (Hindi, edtech)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_banking'
+      name: 'Sanchita (Hindi, banking)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_feedback'
+      name: 'Sanchita (Hindi, feedback)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_ads_formal'
+      name: 'Sanchita (Hindi, ads formal)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_ads_informal'
+      name: 'Sanchita (Hindi, ads informal)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_interview'
+      name: 'Sanchita (Hindi, interview)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_romantic'
+      name: 'Sanchita (Hindi, romantic)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_market'
+      name: 'Sanchita (Hindi, market)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_social'
+      name: 'Sanchita (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'sanchita_hi_kyc'
+      name: 'Sanchita (Hindi, kyc)'
+      language: ['hi-IN']
+    - mode: 'sarika_hi_conversation'
+      name: 'Sarika (Hindi, conversation)'
+      language: ['hi-IN']
+    - mode: 'shalini_hi_companion'
+      name: 'Shalini (Hindi, companion)'
+      language: ['hi-IN']
+    - mode: 'shalini_hi_social'
+      name: 'Shalini (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'shreya_hi_conversational'
+      name: 'Shreya (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'shreya_hi_news'
+      name: 'Shreya (Hindi, news)'
+      language: ['hi-IN']
+    - mode: 'shruti_hi_edtech'
+      name: 'Shruti (Hindi, edtech)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_customer'
+      name: 'Shubh (Hindi, customer)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_ecomm'
+      name: 'Shubh (Hindi, ecomm)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_stories_mixed'
+      name: 'Shubh (Hindi, stories mixed)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_devotional'
+      name: 'Shubh (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_ads'
+      name: 'Shubh (Hindi, ads)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_recovery'
+      name: 'Shubh (Hindi, recovery)'
+      language: ['hi-IN']
+    - mode: 'shubh_hi_stories_dramatic'
+      name: 'Shubh (Hindi, stories dramatic)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_assistant'
+      name: 'Simran (Hindi, assistant)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_narration'
+      name: 'Simran (Hindi, narration)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_automobile'
+      name: 'Simran (Hindi, automobile)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_conversation'
+      name: 'Simran (Hindi, conversation)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_news_breaking'
+      name: 'Simran (Hindi, news breaking)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_social_energetic'
+      name: 'Simran (Hindi, social energetic)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_social_excited'
+      name: 'Simran (Hindi, social excited)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_latenight'
+      name: 'Simran (Hindi, latenight)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_news'
+      name: 'Simran (Hindi, news)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_recovery'
+      name: 'Simran (Hindi, recovery)'
+      language: ['hi-IN']
+    - mode: 'simran_hi_sales'
+      name: 'Simran (Hindi, sales)'
+      language: ['hi-IN']
+    - mode: 'suchitra_hi_ecomm'
+      name: 'Suchitra (Hindi, ecomm)'
+      language: ['hi-IN']
+    - mode: 'suhani_hi_social'
+      name: 'Suhani (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'sunny_hi_ads'
+      name: 'Sunny (Hindi, ads)'
+      language: ['hi-IN']
+    - mode: 'sunny_hi_reels'
+      name: 'Sunny (Hindi, reels)'
+      language: ['hi-IN']
+    - mode: 'tarun_hi_conversational'
+      name: 'Tarun (Hindi, conversational)'
+      language: ['hi-IN']
+    - mode: 'tarun_hi_sales'
+      name: 'Tarun (Hindi, sales)'
+      language: ['hi-IN']
+    - mode: 'chaitra_hi_customer'
+      name: 'Chaitra (Hindi, customer)'
+      language: ['hi-IN']
+    - mode: 'shilpa_hi_narration'
+      name: 'Shilpa (Hindi, narration)'
+      language: ['hi-IN']
+    - mode: 'tanya_hi_narration'
+      name: 'Tanya (Hindi, narration)'
+      language: ['hi-IN']
+    - mode: 'aarti_hi_customer'
+      name: 'Aarti (Hindi, customer)'
+      language: ['hi-IN']
+    - mode: 'advait_hi_character'
+      name: 'Advait (Hindi, character)'
+      language: ['hi-IN']
+    - mode: 'aryaman_hi_ads'
+      name: 'Aryaman (Hindi, ads)'
+      language: ['hi-IN']
+    - mode: 'chirag_hi_social'
+      name: 'Chirag (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'girish_hi_devotional'
+      name: 'Girish (Hindi, devotional)'
+      language: ['hi-IN']
+    - mode: 'mukul_hi_ads'
+      name: 'Mukul (Hindi, ads)'
+      language: ['hi-IN']
+    - mode: 'mukul_hi_suspense'
+      name: 'Mukul (Hindi, suspense)'
+      language: ['hi-IN']
+    - mode: 'suman_hi_companion'
+      name: 'Suman (Hindi, companion)'
+      language: ['hi-IN']
+    - mode: 'vaibhav_hi_social'
+      name: 'Vaibhav (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'vandana_hi_ecomm'
+      name: 'Vandana (Hindi, ecomm)'
+      language: ['hi-IN']
+    - mode: 'vipul_hi_social'
+      name: 'Vipul (Hindi, social)'
+      language: ['hi-IN']
+    - mode: 'chaitra_kn_conversation'
+      name: 'Chaitra (Kannada, conversation)'
+      language: ['kn-IN']
+    - mode: 'chaitra_kn_narration'
+      name: 'Chaitra (Kannada, narration)'
+      language: ['kn-IN']
+    - mode: 'chetan_kn_conversation'
+      name: 'Chetan (Kannada, conversation)'
+      language: ['kn-IN']
+    - mode: 'suchitra_kn_narration'
+      name: 'Suchitra (Kannada, narration)'
+      language: ['kn-IN']
+    - mode: 'ishita_mr_conversational'
+      name: 'Ishita (Marathi, conversational)'
+      language: ['mr-IN']
+    - mode: 'mrunal_mr_narration'
+      name: 'Mrunal (Marathi, narration)'
+      language: ['mr-IN']
+    - mode: 'neha_mr_narration'
+      name: 'Neha (Marathi, narration)'
+      language: ['mr-IN']
+    - mode: 'nilesh_mr_conversation'
+      name: 'Nilesh (Marathi, conversation)'
+      language: ['mr-IN']
+    - mode: 'ritu_mr_insurance'
+      name: 'Ritu (Marathi, insurance)'
+      language: ['mr-IN']
+    - mode: 'ritu_mr_narration'
+      name: 'Ritu (Marathi, narration)'
+      language: ['mr-IN']
+    - mode: 'rupali_mr_stories'
+      name: 'Rupali (Marathi, stories)'
+      language: ['mr-IN']
+    - mode: 'soham_mr_narration'
+      name: 'Soham (Marathi, narration)'
+      language: ['mr-IN']
+    - mode: 'mukul_mr_stories'
+      name: 'Mukul (Marathi, stories)'
+      language: ['mr-IN']
+    - mode: 'anand_pa_conversation'
+      name: 'Anand (Punjabi, conversation)'
+      language: ['pa-IN']
+    - mode: 'anand_pa_customer'
+      name: 'Anand (Punjabi, customer)'
+      language: ['pa-IN']
+    - mode: 'harpreet_pa_narration'
+      name: 'Harpreet (Punjabi, narration)'
+      language: ['pa-IN']
+    - mode: 'jaspal_pa_banking'
+      name: 'Jaspal (Punjabi, banking)'
+      language: ['pa-IN']
+    - mode: 'gokul_ta_narration'
+      name: 'Gokul (Tamil, narration)'
+      language: ['ta-IN']
+    - mode: 'aravind_ta_ads'
+      name: 'Aravind (Tamil, ads)'
+      language: ['ta-IN']
+    - mode: 'aravind_ta_suspense'
+      name: 'Aravind (Tamil, suspense)'
+      language: ['ta-IN']
+    - mode: 'vijay_ta_narration'
+      name: 'Vijay (Tamil, narration)'
+      language: ['ta-IN']
+    - mode: 'kavitha_te_conversation'
+      name: 'Kavitha (Telugu, conversation)'
+      language: ['te-IN']
+    - mode: 'kavitha_te_narration'
+      name: 'Kavitha (Telugu, narration)'
+      language: ['te-IN']
+    - mode: 'pooja_te_conversation'
+      name: 'Pooja (Telugu, conversation)'
+      language: ['te-IN']
+    - mode: 'tarun_te_narration'
+      name: 'Tarun (Telugu, narration)'
+      language: ['te-IN']
+  word_limit: 2500
+  audio_type: 'mp3'
+  max_workers: 5
+pricing:
+  input: "0.0212765957"
+  output: "0"
+  unit: "0.001"
+  currency: USD
