@@ -12,7 +12,7 @@ from dify_plugin.errors.model import (
     InvokeServerUnavailableError,
 )
 
-from .llm.llm import DEFAULT_BASE_URL, USER_AGENT
+from .llm.llm import USER_AGENT, resolve_base_url
 
 REQUEST_TIMEOUT = (10, 120)
 _VERSION_SUFFIX = re.compile(r"/v\d+$")
@@ -28,8 +28,7 @@ class _SarvamSpeechMixin:
 
     @staticmethod
     def _api_root(credentials: dict) -> str:
-        url = (credentials.get("endpoint_url") or "").strip() or DEFAULT_BASE_URL
-        return _VERSION_SUFFIX.sub("", url.rstrip("/"))
+        return _VERSION_SUFFIX.sub("", resolve_base_url(credentials))
 
     @staticmethod
     def _headers(credentials: dict) -> dict:

@@ -85,7 +85,7 @@ def test_tts_request_shape(tts: SarvamText2SpeechModel) -> None:
         ("https://api.sarvam.ai/v2", "https://api.sarvam.ai/text-to-speech"),
         ("https://api.sarvam.ai/v2/", "https://api.sarvam.ai/text-to-speech"),
         ("https://api.sarvam.ai/v1", "https://api.sarvam.ai/text-to-speech"),
-        ("https://proxy.example.com", "https://proxy.example.com/text-to-speech"),
+        ("https://eu.api.sarvam.ai/v2", "https://eu.api.sarvam.ai/text-to-speech"),
     ],
 )
 def test_tts_url_drops_version_suffix(tts: SarvamText2SpeechModel, endpoint, expected) -> None:
@@ -148,8 +148,14 @@ def test_long_text_is_split_under_the_limit(tts: SarvamText2SpeechModel) -> None
         ("<think>\nThe user wants Hindi.\n</think>भारत की राजधानी नई दिल्ली है।", "भारत की राजधानी नई दिल्ली है।"),
         ("<think>unfinished reasoning", ""),
         ("<details style='x'><summary>Thinking</summary>plan</details>Hello there.", "Hello there."),
-        ("**Bold** and `code` with a [link](https://x.y) # heading", "Bold and code with a link heading"),
+        ("**Bold** and `code` with a [link](https://x.y)\n# Heading", "Bold and code with a link\nHeading"),
         ("plain text", "plain text"),
+        ("Rated C# > Java; 5 > 3 | ~Rs 500 #1 pick", "Rated C# > Java; 5 > 3 | ~Rs 500 #1 pick"),
+        ("Use <details> tags in HTML. They hide content.", "Use tags in HTML. They hide content."),
+        ("> quoted\n- item one\n* item two\n1. first", "quoted\nitem one\nitem two\n1. first"),
+        ("| City | State |\n|---|---|\n| Pune | MH |", "City, State\n\nPune, MH"),
+        ("~~old~~ new, *really* and 2 * 3 * 4", "old new, really and 2 * 3 * 4"),
+        ("```python\nx = 1\n```\nDone", "x = 1\nDone"),
     ],
 )
 def test_reasoning_and_markdown_are_not_spoken(text: str, spoken: str) -> None:
@@ -289,3 +295,19 @@ def test_provider_and_manifest_enable_speech() -> None:
     permission = manifest["resource"]["permission"]["model"]
     assert permission["tts"] is True and permission["speech2text"] is True
     assert provider["models"]["tts"] == {"predefined": ["models/tts/*.yaml"]}
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    ["https://proxy.example.com", "http://api.sarvam.ai/v2", "https://user:pw@api.sarvam.ai"],
+)
+def test_speech_refuses_untrusted_endpoint(tts: SarvamText2SpeechModel, endpoint: str) -> None:
+    from dify_plugin.errors.model import CredentialsValidateFailedError, InvokeBadRequestError
+
+    credentials = {"api_key": "k", "endpoint_url": endpoint}
+    with patch("models.tts.tts.requests.post") as post:
+        with pytest.raises(InvokeBadRequestError):
+            list(tts.invoke("bulbul:v4-flash", "t", credentials, "Hello", "shubh_enhi_ads"))
+        with pytest.raises(CredentialsValidateFailedError):
+            tts.validate_credentials("bulbul:v4-flash", credentials)
+    post.assert_not_called()

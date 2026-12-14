@@ -1,7 +1,8 @@
 import json
 import logging
+import re
 from collections.abc import Generator
-from html import escape
+from urllib.parse import urlsplit
 
 from dify_plugin import OAICompatLargeLanguageModel
 from dify_plugin.entities.model.llm import LLMResult
@@ -9,6 +10,14 @@ from dify_plugin.entities.model.message import (
     AssistantPromptMessage,
     PromptMessage,
     PromptMessageTool,
+)
+from dify_plugin.errors.model import (
+    CredentialsValidateFailedError,
+    InvokeAuthorizationError,
+    InvokeBadRequestError,
+    InvokeError,
+    InvokeRateLimitError,
+    InvokeServerUnavailableError,
 )
 from requests import Response
 
@@ -19,6 +28,53 @@ DEFAULT_BASE_URL = "https://api.sarvam.ai/v2"
 USER_AGENT = f"dify-sarvam-plugin/{PLUGIN_VERSION}"
 _THINK_OPEN = "<think>\n"
 _THINK_CLOSE = "\n</think>"
+# The SDK raises a bare InvokeError for every non-200 chat response, with this message.
+_STATUS_IN_MESSAGE = re.compile(r"API request failed with status code (\d{3})")
+
+
+class InvalidEndpointError(ValueError):
+    """The API Base URL is not an https://*.sarvam.ai URL."""
+
+
+def resolve_base_url(credentials: dict) -> str:
+    """Return the API Base URL, allowing only https URLs on sarvam.ai hosts.
+
+    The API key is sent to this URL, and the manifest only declares api.sarvam.ai,
+    so any other host (or userinfo, or plain http) is refused.
+    """
+    url = (credentials.get("endpoint_url") or "").strip() or DEFAULT_BASE_URL
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if (
+        parts.scheme != "https"
+        or parts.username is not None
+        or parts.password is not None
+        or not (host == "sarvam.ai" or host.endswith(".sarvam.ai"))
+    ):
+        raise InvalidEndpointError(
+            f"API Base URL must be an https://*.sarvam.ai URL, got {url!r}"
+        )
+    return url.rstrip("/")
+
+
+def typed_invoke_error(error: InvokeError) -> InvokeError:
+    """Turn the SDK's bare InvokeError into the typed error for its HTTP status."""
+    if type(error) is not InvokeError:
+        return error
+    message = str(error)
+    match = _STATUS_IN_MESSAGE.search(message)
+    if not match:
+        return error
+    status = int(match.group(1))
+    if status in (401, 403):
+        return InvokeAuthorizationError(message)
+    if status == 429:
+        return InvokeRateLimitError(message)
+    if status >= 500:
+        return InvokeServerUnavailableError(message)
+    if 400 <= status < 500:
+        return InvokeBadRequestError(message)
+    return error
 
 
 class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
@@ -46,13 +102,37 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
         )
 
     def validate_credentials(self, model: str, credentials: dict) -> None:
-        self._prepare_credentials(credentials)
+        try:
+            self._prepare_credentials(credentials)
+        except InvalidEndpointError as ex:
+            raise CredentialsValidateFailedError(str(ex)) from ex
         super().validate_credentials(model, credentials)
+
+    def _generate(self, *args, **kwargs):
+        try:
+            return super()._generate(*args, **kwargs)
+        except InvokeError as ex:
+            typed = typed_invoke_error(ex)
+            if typed is ex:
+                raise
+            raise typed from ex
+
+    @property
+    def _invoke_error_mapping(self) -> dict[type[InvokeError], list[type[Exception]]]:
+        mapping = {key: list(value) for key, value in super()._invoke_error_mapping.items()}
+        for error_type in (
+            InvokeAuthorizationError,
+            InvokeRateLimitError,
+            InvokeServerUnavailableError,
+            InvokeBadRequestError,
+        ):
+            mapping.setdefault(error_type, []).insert(0, error_type)
+        mapping[InvokeBadRequestError].append(InvalidEndpointError)
+        return mapping
 
     @staticmethod
     def _prepare_credentials(credentials: dict) -> None:
-        endpoint_url = (credentials.get("endpoint_url") or "").strip()
-        credentials["endpoint_url"] = endpoint_url or DEFAULT_BASE_URL
+        credentials["endpoint_url"] = resolve_base_url(credentials)
         credentials["mode"] = "chat"
         credentials["function_calling_type"] = "tool_call"
         credentials["stream_function_calling"] = "supported"
@@ -94,7 +174,7 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
             "reasoning_content": reasoning,
         }
         result.message.content = (
-            f"{_THINK_OPEN}{escape(reasoning, quote=False)}{_THINK_CLOSE}"
+            f"{_THINK_OPEN}{reasoning}{_THINK_CLOSE}"
             f"{result.message.content or ''}"
         )
         return result

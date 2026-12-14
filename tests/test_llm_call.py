@@ -8,7 +8,14 @@ from dify_plugin.entities.model.message import (
     PromptMessageTool,
     UserPromptMessage,
 )
-from dify_plugin.errors.model import CredentialsValidateFailedError, InvokeError
+from dify_plugin.errors.model import (
+    CredentialsValidateFailedError,
+    InvokeAuthorizationError,
+    InvokeBadRequestError,
+    InvokeError,
+    InvokeRateLimitError,
+    InvokeServerUnavailableError,
+)
 from models.llm.llm import SarvamLargeLanguageModel, USER_AGENT
 
 
@@ -90,13 +97,41 @@ def test_invoke_uses_v2_and_user_agent() -> None:
     assert result.message.content == "OK"
 
 
-def test_invoke_respects_custom_endpoint() -> None:
+def test_invoke_respects_custom_sarvam_endpoint() -> None:
     llm = SarvamLargeLanguageModel(model_schemas=[])
     with patch("requests.post", return_value=FakeResponse(chat_payload())) as post:
-        invoke(llm, credentials={"api_key": "test-key", "endpoint_url": "https://example.test/v2"})
+        invoke(llm, credentials={"api_key": "test-key", "endpoint_url": "https://eu.api.sarvam.ai/v2/"})
 
     args, _ = post.call_args
-    assert args[0] == "https://example.test/v2/chat/completions"
+    assert args[0] == "https://eu.api.sarvam.ai/v2/chat/completions"
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://example.test/v2",
+        "http://api.sarvam.ai/v2",
+        "https://api.sarvam.ai.evil.test/v2",
+        "https://evilsarvam.ai/v2",
+        "https://user:pass@api.sarvam.ai/v2",
+        "https://169.254.169.254/latest",
+        "api.sarvam.ai/v2",
+    ],
+)
+def test_untrusted_endpoint_is_refused_without_sending_the_key(endpoint: str) -> None:
+    llm = SarvamLargeLanguageModel(model_schemas=[])
+    with patch("requests.post") as post:
+        with pytest.raises(InvokeBadRequestError):
+            list(llm.invoke(
+                model="sarvam-105b",
+                credentials={"api_key": "test-key", "endpoint_url": endpoint, "mode": "chat"},
+                prompt_messages=[UserPromptMessage(content="hi")],
+                model_parameters={"max_tokens": 16},
+                stream=False,
+            ))
+        with pytest.raises(CredentialsValidateFailedError):
+            llm.validate_credentials("sarvam-105b", {"api_key": "test-key", "endpoint_url": endpoint})
+    post.assert_not_called()
 
 
 def test_conversations_model_uses_v2() -> None:
@@ -149,11 +184,48 @@ def test_validate_credentials_403_raises() -> None:
             llm.validate_credentials("sarvam-105b", {"api_key": "bad"})
 
 
-def test_invoke_429_raises() -> None:
+@pytest.mark.parametrize(
+    ("status", "error_type"),
+    [
+        (401, InvokeAuthorizationError),
+        (403, InvokeAuthorizationError),
+        (429, InvokeRateLimitError),
+        (500, InvokeServerUnavailableError),
+        (503, InvokeServerUnavailableError),
+        (400, InvokeBadRequestError),
+        (404, InvokeBadRequestError),
+    ],
+)
+@pytest.mark.parametrize("stream", [False, True])
+def test_http_errors_are_typed(status: int, error_type: type[InvokeError], stream: bool) -> None:
     llm = SarvamLargeLanguageModel(model_schemas=[])
-    with patch("requests.post", return_value=FakeResponse({"error": "rate"}, status_code=429)):
-        with pytest.raises(InvokeError):
-            invoke(llm)
+    with patch("requests.post", return_value=FakeResponse({"error": "x"}, status_code=status)):
+        with pytest.raises(error_type) as caught:
+            invoke(llm, stream=stream)
+    assert type(caught.value) is error_type
+
+
+@pytest.mark.parametrize(
+    ("status", "error_type"),
+    [
+        (403, InvokeAuthorizationError),
+        (429, InvokeRateLimitError),
+        (500, InvokeServerUnavailableError),
+    ],
+)
+def test_public_invoke_keeps_typed_errors(status: int, error_type: type[InvokeError]) -> None:
+    """Dify calls invoke(), which maps errors through _invoke_error_mapping."""
+    llm = SarvamLargeLanguageModel(model_schemas=[])
+    with patch("requests.post", return_value=FakeResponse({"error": "x"}, status_code=status)):
+        with pytest.raises(error_type) as caught:
+            list(llm.invoke(
+                model="sarvam-105b",
+                credentials={"api_key": "test-key", "mode": "chat"},
+                prompt_messages=[UserPromptMessage(content="hi")],
+                model_parameters={"max_tokens": 16},
+                stream=False,
+            ))
+    assert type(caught.value) is error_type
 
 
 def test_non_streaming_reasoning_is_wrapped() -> None:
@@ -184,6 +256,25 @@ def test_streaming_reasoning_is_wrapped() -> None:
     assert "OK" in text
 
 
+def test_reasoning_text_is_identical_in_both_modes() -> None:
+    llm = SarvamLargeLanguageModel(model_schemas=[])
+    reasoning = "check a < b && c > d"
+    with patch("requests.post", return_value=FakeResponse(chat_payload(content="OK", reasoning=reasoning))):
+        non_stream = invoke(llm).message.content
+    chunks = [
+        ('data: {"id":"x","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"reasoning_content":'
+         + json.dumps(reasoning) + '},"finish_reason":null}]}\n\n').encode(),
+        b'data: {"id":"x","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"OK"},"finish_reason":"stop"}]}\n\n',
+        b"data: [DONE]\n\n",
+    ]
+    response = FakeResponse(content_type="text/event-stream", chunks=chunks)
+    with patch("requests.post", return_value=response):
+        streamed = "".join(chunk.delta.message.content or "" for chunk in invoke(llm, stream=True))
+
+    assert non_stream == f"<think>\n{reasoning}\n</think>OK"
+    assert streamed == non_stream
+
+
 def test_tools_are_sent() -> None:
     llm = SarvamLargeLanguageModel(model_schemas=[])
     tool = PromptMessageTool(
@@ -198,6 +289,23 @@ def test_tools_are_sent() -> None:
     body = json.loads(kwargs["data"])
     assert body["tools"][0]["function"]["name"] == "ping"
     assert body["tool_choice"] == "auto"
+
+
+def test_streamed_think_block_is_stripped_from_history() -> None:
+    llm = SarvamLargeLanguageModel(model_schemas=[])
+    chunks = [
+        b'data: {"id":"x","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"reasoning_content":"step one"},"finish_reason":null}]}\n\n',
+        b'data: {"id":"x","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"reasoning_content":" step two"},"finish_reason":null}]}\n\n',
+        b'data: {"id":"x","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Final answer"},"finish_reason":"stop"}]}\n\n',
+        b"data: [DONE]\n\n",
+    ]
+    response = FakeResponse(content_type="text/event-stream", chunks=chunks)
+    with patch("requests.post", return_value=response):
+        streamed = "".join(chunk.delta.message.content or "" for chunk in invoke(llm, stream=True))
+
+    assert streamed.startswith("<think>\n")
+    converted = llm._convert_prompt_message_to_dict(AssistantPromptMessage(content=streamed), {})
+    assert converted["content"] == "Final answer"
 
 
 def test_assistant_think_block_is_stripped() -> None:

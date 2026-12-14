@@ -28,10 +28,24 @@ _VOICE_LANGUAGE = {
 # Sentence ends in Latin and Indic scripts (danda, double danda), so long text splits cleanly.
 _SENTENCE_END = r"[.!?।॥]"
 # Dify sends the stored chat answer to TTS as-is. Reasoning models' answers start with a
-# <think> block (and some Dify views wrap reasoning in <details>), which must not be read aloud.
-_REASONING_BLOCKS = re.compile(r"<think>.*?(?:</think>|$)|<details\b.*?(?:</details>|$)", re.DOTALL | re.IGNORECASE)
+# <think> block, which must not be read aloud. An unclosed <think> is truncated reasoning, so
+# everything after it goes. Some Dify views wrap reasoning in <details>: only closed blocks are
+# dropped, and a stray <details>/<summary> tag is removed on its own, so ordinary text survives.
+_THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE)
+_DETAILS_BLOCK = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
+_STRAY_TAG = re.compile(r"</?(?:details|summary)\b[^>]*>", re.IGNORECASE)
 _MARKDOWN_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
-_MARKDOWN_SYMBOLS = re.compile(r"[*#`>~|]+")
+# Markdown is removed only where it is structure, never inside ordinary text such as
+# "C#", "5 > 3" or "~Rs 500".
+_CODE_FENCE_LINE = re.compile(r"^[ \t]*(?:```|~~~).*(?:\n|$)", re.MULTILINE)
+_HORIZONTAL_RULE = re.compile(r"^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$", re.MULTILINE)
+_LINE_PREFIX = re.compile(r"^[ \t]*(?:>[ \t]?)*(?:#{1,6}[ \t]+|[-*+][ \t]+)?", re.MULTILINE)
+_TABLE_SEPARATOR = re.compile(r"^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$", re.MULTILINE)
+_TABLE_ROW = re.compile(r"^[ \t]*\|(.*)\|[ \t]*$", re.MULTILINE)
+_BOLD = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")
+_ITALIC = re.compile(r"(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])")
+_STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
+_INLINE_CODE = re.compile(r"`+([^`\n]*)`+")
 
 
 class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
@@ -59,10 +73,20 @@ class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
 
     @staticmethod
     def _speakable_text(text: str) -> str:
-        """Drop reasoning blocks and markdown symbols so only the answer is spoken."""
-        text = _REASONING_BLOCKS.sub(" ", text)
+        """Drop reasoning blocks and markdown structure so only the answer is spoken."""
+        text = _THINK_BLOCK.sub(" ", text)
+        text = _DETAILS_BLOCK.sub(" ", text)
+        text = _STRAY_TAG.sub(" ", text)
+        text = _CODE_FENCE_LINE.sub("", text)
+        text = _HORIZONTAL_RULE.sub("", text)
+        text = _TABLE_SEPARATOR.sub("", text)
+        text = _TABLE_ROW.sub(lambda m: ", ".join(c.strip() for c in m.group(1).split("|") if c.strip()), text)
+        text = _LINE_PREFIX.sub("", text)
         text = _MARKDOWN_LINK.sub(r"\1", text)
-        text = _MARKDOWN_SYMBOLS.sub(" ", text)
+        text = _BOLD.sub(r"\2", text)
+        text = _STRIKE.sub(r"\1", text)
+        text = _ITALIC.sub(r"\1", text)
+        text = _INLINE_CODE.sub(r"\1", text)
         return re.sub(r"[ \t]+", " ", text).strip()
 
     def _resolve_voice(self, model: str, credentials: dict, voice: str | None) -> str:

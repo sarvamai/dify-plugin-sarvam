@@ -20,9 +20,10 @@ The plugin sends `User-Agent: dify-sarvam-plugin/<version>` on every request.
 | `gemma4` | 262,144 | yes | `none`, `low`, `high`, `max` (default `none`) | $0.3723 / $0.9574 |
 | `deepseekv4.1-flash-1017` | 1,048,576 | yes | `none`, `low`, `high`, `max` (default `high`) | $0.1489 / $0.5851 |
 | `deepseekv4.1-flash-1017-interactive` | 1,048,576 | yes | `none`, `low`, `high`, `max` (default `high`) | $0.2660 / $1.1170 |
+| `qwen38-27b` | 262,144 | yes | on by default; `none` turns it off | $0.1915 / $2.4468 |
 
 All models support streaming, tool calling, parallel tool calls, and structured
-output. Reasoning models return `reasoning_content`, which the plugin displays
+output. On `qwen38-27b`, structured output needs Reasoning Effort set to `none`. Reasoning models return `reasoning_content`, which the plugin displays
 as a `<think>` block.
 
 ## Text-to-speech model
@@ -35,7 +36,7 @@ Bulbul speaks Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi,
 Odia, Punjabi, Tamil and Telugu. Dify does not pass a language to the model, so
 the plugin picks Bulbul's `language_code` from the script of the text (for
 example Tamil script uses `ta-IN`). Text in Latin script uses the persona's
-language, or `en-IN`. Reasoning (`<think>` blocks) and markdown symbols are removed before
+language, or `en-IN`. Reasoning (`<think>` blocks) and markdown formatting (headings, bullets, bold, tables, code marks) are removed before
 synthesis, so only the answer is read aloud. Text longer than 2,500 characters is split at sentence
 ends, including the Devanagari danda (`।`), and each part is synthesized in
 turn. Audio is returned as MP3.
@@ -57,7 +58,7 @@ Sarvam's Batch API, which this plugin does not use.
 
 1. Create an API key at [Sarvam key management](https://indus.sarvam.ai/key-management).
 2. In Dify, open Settings, then Model Provider, then Sarvam.
-3. Paste the API key. The default base URL is `https://api.sarvam.ai/v2`.
+3. Paste the API key. The default base URL is `https://api.sarvam.ai/v2`. A custom base URL must be an `https://` URL on a `sarvam.ai` host, because the API key is sent to it.
 4. Save. The provider validates the key with `sarvam-105b`.
 5. To use voice, set Bulbul as the text-to-speech model and Saaras as the
    speech-to-text model under the system model settings, then turn on

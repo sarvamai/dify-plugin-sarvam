@@ -47,6 +47,9 @@ provider_credential_schema:
       placeholder:
         en_US: https://api.sarvam.ai/v2
         zh_Hans: https://api.sarvam.ai/v2
+      help:
+        en_US: Optional. Must be an https URL on a sarvam.ai host, because the API key is sent to it.
+        zh_Hans: 可选。必须是 sarvam.ai 域名下的 https 地址，因为 API Key 会发送到该地址。
 models:
   llm:
     position: models/llm/_position.yaml
