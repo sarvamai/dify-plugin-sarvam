@@ -110,6 +110,7 @@ def test_stored_endpoint_is_ignored(stored_endpoint: str) -> None:
         invoke(llm, credentials=credentials)
         llm.validate_credentials("sarvam-105b", dict(credentials))
 
+    assert post.call_count == 2  # one from invoke, one from validate_credentials
     for call in post.call_args_list:
         assert call.args[0] == "https://api.sarvam.ai/v2/chat/completions"
 
