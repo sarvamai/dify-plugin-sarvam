@@ -1,7 +1,5 @@
 """Shared helpers for Sarvam's speech APIs (Bulbul text-to-speech and Saaras speech-to-text)."""
 
-import re
-
 import requests
 from dify_plugin.errors.model import (
     InvokeAuthorizationError,
@@ -12,23 +10,22 @@ from dify_plugin.errors.model import (
     InvokeServerUnavailableError,
 )
 
-from .llm.llm import USER_AGENT, resolve_base_url
+from .llm.llm import USER_AGENT
 
 REQUEST_TIMEOUT = (10, 120)
-_VERSION_SUFFIX = re.compile(r"/v\d+$")
+API_ROOT = "https://api.sarvam.ai"
 
 
 class _SarvamSpeechMixin:
     """Base URL, headers and error mapping shared by the TTS and STT models.
 
-    The provider's API Base URL points at the chat API (https://api.sarvam.ai/v2).
-    The speech APIs live at the host root (https://api.sarvam.ai/text-to-speech),
-    so the version suffix is dropped here.
+    The speech APIs live at the host root (https://api.sarvam.ai/text-to-speech).
     """
 
     @staticmethod
     def _api_root(credentials: dict) -> str:
-        return _VERSION_SUFFIX.sub("", resolve_base_url(credentials))
+        del credentials
+        return API_ROOT
 
     @staticmethod
     def _headers(credentials: dict) -> dict:
@@ -49,6 +46,8 @@ class _SarvamSpeechMixin:
             message = response.text
         message = f"Sarvam API error {response.status_code}: {message}"
         status = response.status_code
+        if status == 408:
+            raise InvokeConnectionError(message)
         if status in (401, 403):
             raise InvokeAuthorizationError(message)
         if status == 429:
@@ -60,7 +59,11 @@ class _SarvamSpeechMixin:
     @property
     def _invoke_error_mapping(self) -> dict[type[InvokeError], list[type[Exception]]]:
         return {
-            InvokeConnectionError: [requests.exceptions.ConnectionError, requests.exceptions.Timeout],
+            InvokeConnectionError: [
+                InvokeConnectionError,
+                requests.exceptions.ConnectionError,
+                requests.exceptions.Timeout,
+            ],
             InvokeServerUnavailableError: [InvokeServerUnavailableError],
             InvokeRateLimitError: [InvokeRateLimitError],
             InvokeAuthorizationError: [InvokeAuthorizationError],

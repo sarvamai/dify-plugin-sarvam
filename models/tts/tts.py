@@ -32,6 +32,9 @@ _SENTENCE_END = r"[.!?।॥]"
 # everything after it goes. Some Dify views wrap reasoning in <details>: only closed blocks are
 # dropped, and a stray <details>/<summary> tag is removed on its own, so ordinary text survives.
 _THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE)
+# Dify's auto-play sends the streamed answer to TTS a few sentences at a time, so a chunk can
+# start in the middle of a <think> block: everything before an unmatched </think> is reasoning.
+_REASONING_TAIL = re.compile(r"^.*</think>", re.DOTALL | re.IGNORECASE)
 _DETAILS_BLOCK = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
 _STRAY_TAG = re.compile(r"</?(?:details|summary)\b[^>]*>", re.IGNORECASE)
 _MARKDOWN_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
@@ -39,6 +42,7 @@ _MARKDOWN_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 # "C#", "5 > 3" or "~Rs 500".
 _CODE_FENCE_LINE = re.compile(r"^[ \t]*(?:```|~~~).*(?:\n|$)", re.MULTILINE)
 _HORIZONTAL_RULE = re.compile(r"^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$", re.MULTILINE)
+_HEADING_CLOSE = re.compile(r"^([ \t]*#{1,6}[ \t]+.*?)[ \t]+#+[ \t]*$", re.MULTILINE)
 _LINE_PREFIX = re.compile(r"^[ \t]*(?:>[ \t]?)*(?:#{1,6}[ \t]+|[-*+][ \t]+)?", re.MULTILINE)
 _TABLE_SEPARATOR = re.compile(r"^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$", re.MULTILINE)
 _TABLE_ROW = re.compile(r"^[ \t]*\|(.*)\|[ \t]*$", re.MULTILINE)
@@ -46,6 +50,8 @@ _BOLD = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")
 _ITALIC = re.compile(r"(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])")
 _STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
 _INLINE_CODE = re.compile(r"`+([^`\n]*)`+")
+# Left over when a bold or strikethrough span crosses one of Dify's sentence chunks.
+_STRAY_EMPHASIS = re.compile(r"\*\*|~~|(?<!\w)__|__(?!\w)|`")
 
 
 class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
@@ -75,11 +81,13 @@ class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
     def _speakable_text(text: str) -> str:
         """Drop reasoning blocks and markdown structure so only the answer is spoken."""
         text = _THINK_BLOCK.sub(" ", text)
+        text = _REASONING_TAIL.sub(" ", text)
         text = _DETAILS_BLOCK.sub(" ", text)
         text = _STRAY_TAG.sub(" ", text)
         text = _CODE_FENCE_LINE.sub("", text)
         text = _HORIZONTAL_RULE.sub("", text)
         text = _TABLE_SEPARATOR.sub("", text)
+        text = _HEADING_CLOSE.sub(r"\1", text)
         text = _TABLE_ROW.sub(lambda m: ", ".join(c.strip() for c in m.group(1).split("|") if c.strip()), text)
         text = _LINE_PREFIX.sub("", text)
         text = _MARKDOWN_LINK.sub(r"\1", text)
@@ -87,6 +95,7 @@ class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
         text = _STRIKE.sub(r"\1", text)
         text = _ITALIC.sub(r"\1", text)
         text = _INLINE_CODE.sub(r"\1", text)
+        text = _STRAY_EMPHASIS.sub("", text)
         return re.sub(r"[ \t]+", " ", text).strip()
 
     def _resolve_voice(self, model: str, credentials: dict, voice: str | None) -> str:
@@ -125,6 +134,8 @@ class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
             headers=self._headers(credentials),
             json=payload,
             timeout=REQUEST_TIMEOUT,
+            # The key is in a custom header, which requests keeps on a cross-host redirect.
+            allow_redirects=False,
         )
         self._raise_for_status(response)
         audios = response.json().get("audios") or []

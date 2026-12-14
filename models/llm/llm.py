@@ -2,7 +2,6 @@ import json
 import logging
 import re
 from collections.abc import Generator
-from urllib.parse import urlsplit
 
 from dify_plugin import OAICompatLargeLanguageModel
 from dify_plugin.entities.model.llm import LLMResult
@@ -12,8 +11,8 @@ from dify_plugin.entities.model.message import (
     PromptMessageTool,
 )
 from dify_plugin.errors.model import (
-    CredentialsValidateFailedError,
     InvokeAuthorizationError,
+    InvokeConnectionError,
     InvokeBadRequestError,
     InvokeError,
     InvokeRateLimitError,
@@ -28,33 +27,16 @@ DEFAULT_BASE_URL = "https://api.sarvam.ai/v2"
 USER_AGENT = f"dify-sarvam-plugin/{PLUGIN_VERSION}"
 _THINK_OPEN = "<think>\n"
 _THINK_CLOSE = "\n</think>"
-# The SDK raises a bare InvokeError for every non-200 chat response, with this message.
+# The SDK's private _generate raises a bare InvokeError for every non-200 chat response,
+# with this message. tests/test_llm_call.py drives the real SDK path, so a change to that
+# method or message shows up as failing tests when the lock is updated.
 _STATUS_IN_MESSAGE = re.compile(r"API request failed with status code (\d{3})")
 
 
-class InvalidEndpointError(ValueError):
-    """The API Base URL is not an https://*.sarvam.ai URL."""
-
-
-def resolve_base_url(credentials: dict) -> str:
-    """Return the API Base URL, allowing only https URLs on sarvam.ai hosts.
-
-    The API key is sent to this URL, and the manifest only declares api.sarvam.ai,
-    so any other host (or userinfo, or plain http) is refused.
-    """
-    url = (credentials.get("endpoint_url") or "").strip() or DEFAULT_BASE_URL
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    if (
-        parts.scheme != "https"
-        or parts.username is not None
-        or parts.password is not None
-        or not (host == "sarvam.ai" or host.endswith(".sarvam.ai"))
-    ):
-        raise InvalidEndpointError(
-            f"API Base URL must be an https://*.sarvam.ai URL, got {url!r}"
-        )
-    return url.rstrip("/")
+# With a JSON response format and reasoning on, these models can write the JSON into the
+# reasoning trace and return an empty answer, so reasoning is turned off unless the user set it.
+_JSON_NEEDS_REASONING_OFF = frozenset({"qwen38-27b"})
+_JSON_RESPONSE_FORMATS = frozenset({"json_object", "json_schema"})
 
 
 def typed_invoke_error(error: InvokeError) -> InvokeError:
@@ -66,6 +48,8 @@ def typed_invoke_error(error: InvokeError) -> InvokeError:
     if not match:
         return error
     status = int(match.group(1))
+    if status == 408:
+        return InvokeConnectionError(message)
     if status in (401, 403):
         return InvokeAuthorizationError(message)
     if status == 429:
@@ -90,6 +74,12 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
         user: str | None = None,
     ) -> LLMResult | Generator:
         self._prepare_credentials(credentials)
+        if (
+            model in _JSON_NEEDS_REASONING_OFF
+            and model_parameters.get("response_format") in _JSON_RESPONSE_FORMATS
+            and not model_parameters.get("reasoning_effort")
+        ):
+            model_parameters = {**model_parameters, "reasoning_effort": "none"}
         return super()._invoke(
             model=model,
             credentials=credentials,
@@ -102,10 +92,7 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
         )
 
     def validate_credentials(self, model: str, credentials: dict) -> None:
-        try:
-            self._prepare_credentials(credentials)
-        except InvalidEndpointError as ex:
-            raise CredentialsValidateFailedError(str(ex)) from ex
+        self._prepare_credentials(credentials)
         super().validate_credentials(model, credentials)
 
     def _generate(self, *args, **kwargs):
@@ -121,18 +108,20 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
     def _invoke_error_mapping(self) -> dict[type[InvokeError], list[type[Exception]]]:
         mapping = {key: list(value) for key, value in super()._invoke_error_mapping.items()}
         for error_type in (
+            InvokeConnectionError,
             InvokeAuthorizationError,
             InvokeRateLimitError,
             InvokeServerUnavailableError,
             InvokeBadRequestError,
         ):
             mapping.setdefault(error_type, []).insert(0, error_type)
-        mapping[InvokeBadRequestError].append(InvalidEndpointError)
         return mapping
 
     @staticmethod
     def _prepare_credentials(credentials: dict) -> None:
-        credentials["endpoint_url"] = resolve_base_url(credentials)
+        # Always api.sarvam.ai: there is no base URL setting, and a value left in stored
+        # credentials is ignored so the API key only ever goes to Sarvam.
+        credentials["endpoint_url"] = DEFAULT_BASE_URL
         credentials["mode"] = "chat"
         credentials["function_calling_type"] = "tool_call"
         credentials["stream_function_calling"] = "supported"

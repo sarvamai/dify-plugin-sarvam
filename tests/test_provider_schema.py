@@ -24,10 +24,8 @@ def test_provider_credentials() -> None:
     assert api_key["type"] == "secret-input"
     assert api_key["required"] is True
 
-    endpoint = next(form for form in forms if form["variable"] == "endpoint_url")
-    assert endpoint["type"] == "text-input"
-    assert endpoint["required"] is False
-    assert endpoint["default"] == "https://api.sarvam.ai/v2"
+    # No base URL setting: the plugin only ever sends the key to api.sarvam.ai.
+    assert [form["variable"] for form in forms] == ["api_key"]
 
 
 def test_provider_model_paths_exist() -> None:

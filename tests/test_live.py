@@ -144,6 +144,16 @@ def test_live_qwen_json_with_reasoning_off() -> None:
     assert json.loads(result.message.content) == {"ok": True}
 
 
+def test_live_qwen_json_with_default_reasoning() -> None:
+    """Dify's structured-output nodes send a JSON format without a reasoning setting."""
+    result = invoke(
+        "qwen38-27b",
+        {"max_tokens": 256, "response_format": "json_object"},
+        prompt_messages=[UserPromptMessage(content='Return {"ok": true} as JSON')],
+    )
+    assert json.loads(result.message.content) == {"ok": True}
+
+
 def test_live_qwen_vision() -> None:
     image = ImagePromptMessageContent(
         format="png",

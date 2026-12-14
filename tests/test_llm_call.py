@@ -12,6 +12,7 @@ from dify_plugin.errors.model import (
     CredentialsValidateFailedError,
     InvokeAuthorizationError,
     InvokeBadRequestError,
+    InvokeConnectionError,
     InvokeError,
     InvokeRateLimitError,
     InvokeServerUnavailableError,
@@ -97,41 +98,20 @@ def test_invoke_uses_v2_and_user_agent() -> None:
     assert result.message.content == "OK"
 
 
-def test_invoke_respects_custom_sarvam_endpoint() -> None:
-    llm = SarvamLargeLanguageModel(model_schemas=[])
-    with patch("requests.post", return_value=FakeResponse(chat_payload())) as post:
-        invoke(llm, credentials={"api_key": "test-key", "endpoint_url": "https://eu.api.sarvam.ai/v2/"})
-
-    args, _ = post.call_args
-    assert args[0] == "https://eu.api.sarvam.ai/v2/chat/completions"
-
-
 @pytest.mark.parametrize(
-    "endpoint",
-    [
-        "https://example.test/v2",
-        "http://api.sarvam.ai/v2",
-        "https://api.sarvam.ai.evil.test/v2",
-        "https://evilsarvam.ai/v2",
-        "https://user:pass@api.sarvam.ai/v2",
-        "https://169.254.169.254/latest",
-        "api.sarvam.ai/v2",
-    ],
+    "stored_endpoint",
+    ["https://example.test/v2", "http://169.254.169.254/latest", "https://proxy.example.com/v1"],
 )
-def test_untrusted_endpoint_is_refused_without_sending_the_key(endpoint: str) -> None:
+def test_stored_endpoint_is_ignored(stored_endpoint: str) -> None:
+    """An endpoint_url left in saved credentials never redirects the API key."""
     llm = SarvamLargeLanguageModel(model_schemas=[])
-    with patch("requests.post") as post:
-        with pytest.raises(InvokeBadRequestError):
-            list(llm.invoke(
-                model="sarvam-105b",
-                credentials={"api_key": "test-key", "endpoint_url": endpoint, "mode": "chat"},
-                prompt_messages=[UserPromptMessage(content="hi")],
-                model_parameters={"max_tokens": 16},
-                stream=False,
-            ))
-        with pytest.raises(CredentialsValidateFailedError):
-            llm.validate_credentials("sarvam-105b", {"api_key": "test-key", "endpoint_url": endpoint})
-    post.assert_not_called()
+    credentials = {"api_key": "test-key", "endpoint_url": stored_endpoint}
+    with patch("requests.post", return_value=FakeResponse(chat_payload())) as post:
+        invoke(llm, credentials=credentials)
+        llm.validate_credentials("sarvam-105b", dict(credentials))
+
+    for call in post.call_args_list:
+        assert call.args[0] == "https://api.sarvam.ai/v2/chat/completions"
 
 
 def test_conversations_model_uses_v2() -> None:
@@ -194,6 +174,7 @@ def test_validate_credentials_403_raises() -> None:
         (503, InvokeServerUnavailableError),
         (400, InvokeBadRequestError),
         (404, InvokeBadRequestError),
+        (408, InvokeConnectionError),
     ],
 )
 @pytest.mark.parametrize("stream", [False, True])
@@ -273,6 +254,26 @@ def test_reasoning_text_is_identical_in_both_modes() -> None:
 
     assert non_stream == f"<think>\n{reasoning}\n</think>OK"
     assert streamed == non_stream
+
+
+@pytest.mark.parametrize(
+    ("model", "parameters", "expected_effort"),
+    [
+        ("qwen38-27b", {"response_format": "json_object"}, "none"),
+        ("qwen38-27b", {"response_format": "json_schema", "json_schema": '{"type": "object"}'}, "none"),
+        ("qwen38-27b", {"response_format": "json_object", "reasoning_effort": "none"}, "none"),
+        ("qwen38-27b", {"response_format": "text"}, None),
+        ("qwen38-27b", {}, None),
+        ("glm5.3", {"response_format": "json_object"}, None),
+    ],
+)
+def test_json_turns_qwen_reasoning_off(model: str, parameters: dict, expected_effort) -> None:
+    llm = SarvamLargeLanguageModel(model_schemas=[])
+    with patch("requests.post", return_value=FakeResponse(chat_payload(content="{}"))) as post:
+        invoke(llm, model=model, model_parameters={"max_tokens": 16, **parameters})
+
+    body = json.loads(post.call_args.kwargs["data"])
+    assert body.get("reasoning_effort") == expected_effort
 
 
 def test_tools_are_sent() -> None:
