@@ -61,6 +61,8 @@ class SarvamSpeech2TextModel(_SarvamSpeechMixin, Speech2TextModel):
             data={"model": model, "mode": "transcribe"},
             files={"file": (filename, audio, content_type)},
             timeout=REQUEST_TIMEOUT,
+            # The key is in a custom header, which requests keeps on a cross-host redirect.
+            allow_redirects=False,
         )
         self._raise_for_status(response)
         transcript = response.json().get("transcript")

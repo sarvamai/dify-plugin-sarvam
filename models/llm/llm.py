@@ -1,7 +1,7 @@
 import json
 import logging
+import re
 from collections.abc import Generator
-from html import escape
 
 from dify_plugin import OAICompatLargeLanguageModel
 from dify_plugin.entities.model.llm import LLMResult
@@ -9,6 +9,14 @@ from dify_plugin.entities.model.message import (
     AssistantPromptMessage,
     PromptMessage,
     PromptMessageTool,
+)
+from dify_plugin.errors.model import (
+    InvokeAuthorizationError,
+    InvokeConnectionError,
+    InvokeBadRequestError,
+    InvokeError,
+    InvokeRateLimitError,
+    InvokeServerUnavailableError,
 )
 from requests import Response
 
@@ -19,6 +27,38 @@ DEFAULT_BASE_URL = "https://api.sarvam.ai/v2"
 USER_AGENT = f"dify-sarvam-plugin/{PLUGIN_VERSION}"
 _THINK_OPEN = "<think>\n"
 _THINK_CLOSE = "\n</think>"
+# The SDK's private _generate raises a bare InvokeError for every non-200 chat response,
+# with this message. tests/test_llm_call.py drives the real SDK path, so a change to that
+# method or message shows up as failing tests when the lock is updated.
+_STATUS_IN_MESSAGE = re.compile(r"API request failed with status code (\d{3})")
+
+
+# With a JSON response format and reasoning on, these models can write the JSON into the
+# reasoning trace and return an empty answer, so reasoning is turned off unless the user set it.
+_JSON_NEEDS_REASONING_OFF = frozenset({"qwen38-27b"})
+_JSON_RESPONSE_FORMATS = frozenset({"json_object", "json_schema"})
+
+
+def typed_invoke_error(error: InvokeError) -> InvokeError:
+    """Turn the SDK's bare InvokeError into the typed error for its HTTP status."""
+    if type(error) is not InvokeError:
+        return error
+    message = str(error)
+    match = _STATUS_IN_MESSAGE.search(message)
+    if not match:
+        return error
+    status = int(match.group(1))
+    if status == 408:
+        return InvokeConnectionError(message)
+    if status in (401, 403):
+        return InvokeAuthorizationError(message)
+    if status == 429:
+        return InvokeRateLimitError(message)
+    if status >= 500:
+        return InvokeServerUnavailableError(message)
+    if 400 <= status < 500:
+        return InvokeBadRequestError(message)
+    return error
 
 
 class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
@@ -34,6 +74,12 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
         user: str | None = None,
     ) -> LLMResult | Generator:
         self._prepare_credentials(credentials)
+        if (
+            model in _JSON_NEEDS_REASONING_OFF
+            and model_parameters.get("response_format") in _JSON_RESPONSE_FORMATS
+            and not model_parameters.get("reasoning_effort")
+        ):
+            model_parameters = {**model_parameters, "reasoning_effort": "none"}
         return super()._invoke(
             model=model,
             credentials=credentials,
@@ -49,10 +95,33 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
         self._prepare_credentials(credentials)
         super().validate_credentials(model, credentials)
 
+    def _generate(self, *args, **kwargs):
+        try:
+            return super()._generate(*args, **kwargs)
+        except InvokeError as ex:
+            typed = typed_invoke_error(ex)
+            if typed is ex:
+                raise
+            raise typed from ex
+
+    @property
+    def _invoke_error_mapping(self) -> dict[type[InvokeError], list[type[Exception]]]:
+        mapping = {key: list(value) for key, value in super()._invoke_error_mapping.items()}
+        for error_type in (
+            InvokeConnectionError,
+            InvokeAuthorizationError,
+            InvokeRateLimitError,
+            InvokeServerUnavailableError,
+            InvokeBadRequestError,
+        ):
+            mapping.setdefault(error_type, []).insert(0, error_type)
+        return mapping
+
     @staticmethod
     def _prepare_credentials(credentials: dict) -> None:
-        endpoint_url = (credentials.get("endpoint_url") or "").strip()
-        credentials["endpoint_url"] = endpoint_url or DEFAULT_BASE_URL
+        # Always api.sarvam.ai: there is no base URL setting, and a value left in stored
+        # credentials is ignored so the API key only ever goes to Sarvam.
+        credentials["endpoint_url"] = DEFAULT_BASE_URL
         credentials["mode"] = "chat"
         credentials["function_calling_type"] = "tool_call"
         credentials["stream_function_calling"] = "supported"
@@ -94,7 +163,7 @@ class SarvamLargeLanguageModel(OAICompatLargeLanguageModel):
             "reasoning_content": reasoning,
         }
         result.message.content = (
-            f"{_THINK_OPEN}{escape(reasoning, quote=False)}{_THINK_CLOSE}"
+            f"{_THINK_OPEN}{reasoning}{_THINK_CLOSE}"
             f"{result.message.content or ''}"
         )
         return result

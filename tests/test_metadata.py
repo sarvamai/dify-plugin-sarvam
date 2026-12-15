@@ -12,7 +12,8 @@ EXPECTED = {
         "vision": False,
         "reasoning": ["none", "low", "medium", "high"],
         "default_effort": "low",
-        "temperature": 1.0,
+        "temperature": 0.5,
+        "top_p": 0.95,
         "max_tokens_default": 4096,
         "input": 0.1595744681,
         "output": 0.6382978723,
@@ -22,7 +23,8 @@ EXPECTED = {
         "vision": False,
         "reasoning": None,
         "default_effort": None,
-        "temperature": 0.6,
+        "temperature": 0.5,
+        "top_p": 0.95,
         "max_tokens_default": 2048,
         "input": 0.1595744681,
         "output": 0.6382978723,
@@ -32,7 +34,8 @@ EXPECTED = {
         "vision": False,
         "reasoning": ["low", "high", "max"],
         "default_effort": "max",
-        "temperature": 0.7,
+        "temperature": 1.0,
+        "top_p": 0.95,
         "max_tokens_default": 32768,
         "input": 1.340425532,
         "output": 4.148936170,
@@ -42,7 +45,8 @@ EXPECTED = {
         "vision": True,
         "reasoning": ["low", "high", "max"],
         "default_effort": "high",
-        "temperature": 0.7,
+        "temperature": 1.0,
+        "top_p": 0.95,
         "max_tokens_default": 32768,
         "input": 0.1436170213,
         "output": 0.4787234043,
@@ -52,7 +56,8 @@ EXPECTED = {
         "vision": True,
         "reasoning": ["none", "low", "high", "max"],
         "default_effort": "none",
-        "temperature": 0.7,
+        "temperature": 1.0,
+        "top_p": 0.95,
         "max_tokens_default": 8192,
         "input": 0.3723404255,
         "output": 0.9574468085,
@@ -62,7 +67,8 @@ EXPECTED = {
         "vision": True,
         "reasoning": ["none", "low", "high", "max"],
         "default_effort": "high",
-        "temperature": 0.7,
+        "temperature": 1.0,
+        "top_p": 1.0,
         "max_tokens_default": 32768,
         "input": 0.1489361702,
         "output": 0.5851063830,
@@ -72,10 +78,22 @@ EXPECTED = {
         "vision": True,
         "reasoning": ["none", "low", "high", "max"],
         "default_effort": "high",
-        "temperature": 0.7,
+        "temperature": 1.0,
+        "top_p": 1.0,
         "max_tokens_default": 32768,
         "input": 0.2659574468,
         "output": 1.117021277,
+    },
+    "qwen38-27b": {
+        "context": 262144,
+        "vision": True,
+        "reasoning": ["none"],
+        "default_effort": None,
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "max_tokens_default": 8192,
+        "input": 0.1914893617,
+        "output": 2.446808511,
     },
 }
 
@@ -132,7 +150,7 @@ def test_reasoning_options_and_default() -> None:
             continue
         assert rule is not None, name
         assert rule["options"] == expected["reasoning"], name
-        assert rule["default"] == expected["default_effort"], name
+        assert rule.get("default") == expected["default_effort"], name
 
 
 def test_tool_and_structured_features() -> None:
@@ -147,6 +165,9 @@ def test_temperature_defaults() -> None:
         rule = parameter(load_model(name), "temperature")
         assert rule is not None, name
         assert rule["default"] == expected["temperature"], name
+        top_p = parameter(load_model(name), "top_p")
+        assert top_p is not None, name
+        assert top_p["default"] == expected["top_p"], name
 
 
 def test_max_tokens_within_context() -> None:

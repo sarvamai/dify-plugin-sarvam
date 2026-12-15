@@ -22,6 +22,7 @@ MODELS = [
     "gemma4",
     "deepseekv4.1-flash-1017",
     "deepseekv4.1-flash-1017-interactive",
+    "qwen38-27b",
 ]
 REASONING_MODELS = {
     "sarvam-105b",
@@ -124,6 +125,58 @@ def test_live_json_object() -> None:
         prompt_messages=[UserPromptMessage(content='Return {"ok": true} as JSON')],
     )
     assert json.loads(result.message.content) == {"ok": True}
+
+
+def test_live_qwen_reasons_by_default_and_none_turns_it_off() -> None:
+    reasoned = invoke("qwen38-27b", {"max_tokens": 2048})
+    assert reasoned.message.content.startswith("<think>\n")
+    direct = invoke("qwen38-27b", {"max_tokens": 256, "reasoning_effort": "none"})
+    assert direct.message.content
+    assert not direct.message.content.startswith("<think>")
+
+
+def test_live_qwen_json_with_reasoning_off() -> None:
+    result = invoke(
+        "qwen38-27b",
+        {"max_tokens": 256, "reasoning_effort": "none", "response_format": "json_object"},
+        prompt_messages=[UserPromptMessage(content='Return {"ok": true} as JSON')],
+    )
+    assert json.loads(result.message.content) == {"ok": True}
+
+
+def test_live_qwen_json_with_default_reasoning() -> None:
+    """Dify's structured-output nodes send a JSON format without a reasoning setting."""
+    result = invoke(
+        "qwen38-27b",
+        {"max_tokens": 256, "response_format": "json_object"},
+        prompt_messages=[UserPromptMessage(content='Return {"ok": true} as JSON')],
+    )
+    assert json.loads(result.message.content) == {"ok": True}
+
+
+def test_live_qwen_vision() -> None:
+    image = ImagePromptMessageContent(
+        format="png",
+        mime_type="image/png",
+        base64_data=(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        ),
+    )
+    result = invoke(
+        "qwen38-27b",
+        {"max_tokens": 128, "reasoning_effort": "none"},
+        prompt_messages=[
+            UserPromptMessage(content=[TextPromptMessageContent(data="What color is this image?"), image])
+        ],
+    )
+    assert result.message.content
+
+
+def test_live_bad_key_is_an_authorization_error() -> None:
+    from dify_plugin.errors.model import InvokeAuthorizationError
+
+    with pytest.raises(InvokeAuthorizationError):
+        invoke("sarvam-105b", {"max_tokens": 16}, credentials={"api_key": "not-a-real-key"})
 
 
 # --- speech (Bulbul text-to-speech, Saaras speech-to-text) ---------------

@@ -79,22 +79,16 @@ def test_tts_request_shape(tts: SarvamText2SpeechModel) -> None:
 
 
 @pytest.mark.parametrize(
-    ("endpoint", "expected"),
-    [
-        (None, "https://api.sarvam.ai/text-to-speech"),
-        ("https://api.sarvam.ai/v2", "https://api.sarvam.ai/text-to-speech"),
-        ("https://api.sarvam.ai/v2/", "https://api.sarvam.ai/text-to-speech"),
-        ("https://api.sarvam.ai/v1", "https://api.sarvam.ai/text-to-speech"),
-        ("https://proxy.example.com", "https://proxy.example.com/text-to-speech"),
-    ],
+    "stored_endpoint",
+    [None, "https://api.sarvam.ai/v2", "https://proxy.example.com", "http://169.254.169.254"],
 )
-def test_tts_url_drops_version_suffix(tts: SarvamText2SpeechModel, endpoint, expected) -> None:
+def test_tts_always_calls_sarvam(tts: SarvamText2SpeechModel, stored_endpoint) -> None:
     credentials = {"api_key": "k"}
-    if endpoint:
-        credentials["endpoint_url"] = endpoint
+    if stored_endpoint:
+        credentials["endpoint_url"] = stored_endpoint
     with patch("models.tts.tts.requests.post", side_effect=_tts_ok) as post:
         list(tts._invoke("bulbul:v4-flash", "t", credentials, "Hello", "shubh_enhi_ads"))
-    assert post.call_args.args[0] == expected
+    assert post.call_args.args[0] == "https://api.sarvam.ai/text-to-speech"
 
 
 @pytest.mark.parametrize(
@@ -148,8 +142,21 @@ def test_long_text_is_split_under_the_limit(tts: SarvamText2SpeechModel) -> None
         ("<think>\nThe user wants Hindi.\n</think>भारत की राजधानी नई दिल्ली है।", "भारत की राजधानी नई दिल्ली है।"),
         ("<think>unfinished reasoning", ""),
         ("<details style='x'><summary>Thinking</summary>plan</details>Hello there.", "Hello there."),
-        ("**Bold** and `code` with a [link](https://x.y) # heading", "Bold and code with a link heading"),
+        ("**Bold** and `code` with a [link](https://x.y)\n# Heading", "Bold and code with a link\nHeading"),
         ("plain text", "plain text"),
+        ("Rated C# > Java; 5 > 3 | ~Rs 500 #1 pick", "Rated C# > Java; 5 > 3 | ~Rs 500 #1 pick"),
+        ("Use <details> tags in HTML. They hide content.", "Use tags in HTML. They hide content."),
+        ("> quoted\n- item one\n* item two\n1. first", "quoted\nitem one\nitem two\n1. first"),
+        ("| City | State |\n|---|---|\n| Pune | MH |", "City, State\n\nPune, MH"),
+        ("~~old~~ new, *really* and 2 * 3 * 4", "old new, really and 2 * 3 * 4"),
+        ("```python\nx = 1\n```\nDone", "x = 1\nDone"),
+        ("I should answer briefly. Use one sentence.\n</think>**New Delhi is the capital.", "New Delhi is the capital."),
+        ("It is in north India.** Thanks!", "It is in north India. Thanks!"),
+        ("**Bold start only", "Bold start only"),
+        ("end of ~~old~~ text~~ and more", "end of old text and more"),
+        ("## Title ##", "Title"),
+        ("a lone ` backtick", "a lone backtick"),
+        ("keep snake__case and C# and 5 > 3", "keep snake__case and C# and 5 > 3"),
     ],
 )
 def test_reasoning_and_markdown_are_not_spoken(text: str, spoken: str) -> None:
@@ -212,6 +219,7 @@ def test_stt_request_shape(stt: SarvamSpeech2TextModel) -> None:
     assert kwargs["headers"] == {"api-subscription-key": "k", "User-Agent": USER_AGENT}
     assert kwargs["data"] == {"model": "saaras:v4", "mode": "transcribe"}
     assert kwargs["files"]["file"] == ("audio.wav", wav, "audio/wav")
+    assert kwargs["allow_redirects"] is False
 
 
 @pytest.mark.parametrize(
@@ -289,3 +297,26 @@ def test_provider_and_manifest_enable_speech() -> None:
     permission = manifest["resource"]["permission"]["model"]
     assert permission["tts"] is True and permission["speech2text"] is True
     assert provider["models"]["tts"] == {"predefined": ["models/tts/*.yaml"]}
+
+
+def test_speech_requests_do_not_follow_redirects(tts: SarvamText2SpeechModel) -> None:
+    with patch("models.tts.tts.requests.post", side_effect=_tts_ok) as post:
+        list(tts._invoke("bulbul:v4-flash", "t", {"api_key": "k"}, "Hello", "shubh_enhi_ads"))
+    assert post.call_args.kwargs["allow_redirects"] is False
+
+
+def test_speech_408_is_a_connection_error() -> None:
+    from dify_plugin.errors.model import InvokeConnectionError
+
+    from models.common_sarvam import _SarvamSpeechMixin
+
+    class Resp:
+        ok = False
+        status_code = 408
+        text = "timeout"
+
+        def json(self):
+            return {"error": {"message": "timeout"}}
+
+    with pytest.raises(InvokeConnectionError):
+        _SarvamSpeechMixin._raise_for_status(Resp())

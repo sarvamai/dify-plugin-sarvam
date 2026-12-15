@@ -1,0 +1,72 @@
+model: qwen38-27b
+label:
+  en_US: qwen38-27b
+  zh_Hans: qwen38-27b
+model_type: llm
+features:
+  - agent-thought
+  - vision
+  - tool-call
+  - multi-tool-call
+  - stream-tool-call
+  - structured-output
+model_properties:
+  mode: chat
+  context_size: 262144
+parameter_rules:
+  - name: temperature
+    use_template: temperature
+    default: 0.6
+    min: 0.0
+    max: 2.0
+  - name: top_p
+    use_template: top_p
+    default: 0.95
+    min: 0.0
+    max: 1.0
+  - name: presence_penalty
+    use_template: presence_penalty
+    default: 0.0
+    min: -2.0
+    max: 2.0
+  - name: frequency_penalty
+    use_template: frequency_penalty
+    default: 0.0
+    min: -2.0
+    max: 2.0
+  - name: max_tokens
+    use_template: max_tokens
+    default: 8192
+    min: 1
+    max: 262144
+  - name: reasoning_effort
+    label:
+      en_US: Reasoning Effort
+      zh_Hans: 推理强度
+    type: string
+    required: false
+    options:
+      - none
+    help:
+      en_US: Qwen 3.8 27B reasons by default. Set none to answer directly. Set none when you use a JSON response format, because with reasoning on the JSON goes into the reasoning trace and the answer comes back empty.
+      zh_Hans: Qwen 3.8 27B 默认先推理。设置为 none 可直接回答。使用 JSON 回复格式时请设置为 none，否则 JSON 会写入推理内容，回答为空。
+  - name: response_format
+    label:
+      en_US: Response Format
+      zh_Hans: 回复格式
+    type: string
+    required: false
+    options:
+      - text
+      - json_object
+      - json_schema
+    help:
+      en_US: JSON output needs Reasoning Effort set to none.
+      zh_Hans: JSON 输出需要将推理强度设置为 none。
+  - name: json_schema
+    use_template: json_schema
+pricing:
+  input: "0.1914893617"
+  output: "2.446808511"
+  unit: "0.000001"
+  currency: USD
