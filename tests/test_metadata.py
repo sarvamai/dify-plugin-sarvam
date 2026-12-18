@@ -62,6 +62,17 @@ EXPECTED = {
         "input": 0.3723404255,
         "output": 0.9574468085,
     },
+    "deepseekv4.1-flash-1214": {
+        "context": 1048576,
+        "vision": True,
+        "reasoning": ["none", "low", "high", "max"],
+        "default_effort": "high",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_tokens_default": 32768,
+        "input": 0.1489361702,
+        "output": 0.5851063830,
+    },
     "deepseekv4.1-flash-1017": {
         "context": 1048576,
         "vision": True,

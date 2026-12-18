@@ -12,6 +12,7 @@ INR_AT_94 = {
     "glm5.3": (126, 390),
     "glm5.3-flash": (13.5, 45),
     "gemma4": (35, 90),
+    "deepseekv4.1-flash-1214": (14, 55),
     "deepseekv4.1-flash-1017": (14, 55),
     "deepseekv4.1-flash-1017-interactive": (25, 105),
 }
