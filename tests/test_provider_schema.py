@@ -41,7 +41,7 @@ def test_manifest() -> None:
     manifest = load_yaml(ROOT / "manifest.yaml")
     assert manifest["author"] == "sarvamai"
     assert manifest["name"] == "sarvam"
-    assert manifest["version"] == "0.0.1"
+    assert manifest["version"] == "0.0.2"
     assert manifest["type"] == "plugin"
     assert manifest["icon"] == "icon.svg"
     assert manifest["icon_dark"] == "icon-dark.svg"

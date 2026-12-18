@@ -22,7 +22,7 @@ from requests import Response
 
 logger = logging.getLogger(__name__)
 
-PLUGIN_VERSION = "0.0.1"
+PLUGIN_VERSION = "0.0.2"
 DEFAULT_BASE_URL = "https://api.sarvam.ai/v2"
 USER_AGENT = f"dify-sarvam-plugin/{PLUGIN_VERSION}"
 _THINK_OPEN = "<think>\n"
