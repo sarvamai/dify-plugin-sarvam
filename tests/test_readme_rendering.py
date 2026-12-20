@@ -24,7 +24,9 @@ DOCS = [ROOT / "README.md", ROOT / "PRIVACY.md"]
 THINK_OPEN_RE = re.compile(r"(<think>\s*)+", re.IGNORECASE)
 THINK_CLOSE_RE = re.compile(r"(\s*</think>)+", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
-STRUCTURAL_RE = re.compile(r"^\s*(?:#|\||>|```|---)")
+SKIP_BLOCK_RE = re.compile(r"^\s*(?:```|---)")
+# Headings, table rows and quote lines render on their own lines, so a newline after them is fine.
+STANDALONE_LINE_RE = re.compile(r"^\s*(?:#|\||>)")
 
 
 def preprocess_think_tag(content: str) -> str:
@@ -38,7 +40,12 @@ def hard_wrapped_lines(content: str) -> list[str]:
     problems: list[str] = []
     for block in re.split(r"\n\s*\n", content):
         lines = block.splitlines()
-        if not lines or STRUCTURAL_RE.match(lines[0]):
+        if not lines or SKIP_BLOCK_RE.match(lines[0]):
+            continue
+        # Check the text that follows a heading, table or quote with no blank line between.
+        while lines and STANDALONE_LINE_RE.match(lines[0]):
+            lines = lines[1:]
+        if not lines:
             continue
         if LIST_ITEM_RE.match(lines[0]):
             for line in lines[1:]:
@@ -48,6 +55,23 @@ def hard_wrapped_lines(content: str) -> list[str]:
         if len(lines) > 1:
             problems.extend(lines[1:])
     return problems
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("## H\nline one\nline two", ["line two"]),
+        ("| a |\n| --- |\n| b |\nline one\nline two", ["line two"]),
+        ("> quote\n> more\nline one\nline two", ["line two"]),
+        ("## H\n- item\nwrapped", ["wrapped"]),
+        ("## H\nsingle line", []),
+        ("| a |\n| --- |\n| b |", []),
+    ],
+)
+def test_hard_wrapped_lines_checks_text_after_standalone_lines(
+    content: str, expected: list[str]
+) -> None:
+    assert hard_wrapped_lines(content) == expected
 
 
 @pytest.mark.parametrize("path", DOCS, ids=lambda path: path.name)
