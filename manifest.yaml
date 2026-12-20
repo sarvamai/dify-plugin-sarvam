@@ -1,0 +1,45 @@
+version: 0.0.2
+type: plugin
+author: sarvamai
+name: sarvam
+label:
+  en_US: Sarvam
+  zh_Hans: Sarvam
+description:
+  en_US: 'Official Sarvam AI models: Token Factory chat models with reasoning, tool calling, vision and structured output, Bulbul text-to-speech, and Saaras speech-to-text in Indian languages.'
+  zh_Hans: Sarvam AI 官方模型：Token Factory 对话模型（支持推理、工具调用、视觉理解和结构化输出），以及支持印度语言的 Bulbul 文本转语音和 Saaras 语音转文本。
+icon: icon.svg
+icon_dark: icon-dark.svg
+created_at: '2026-11-25T00:00:00.000000000+05:30'
+resource:
+  memory: 268435456
+  permission:
+    model:
+      enabled: true
+      llm: true
+      moderation: false
+      rerank: false
+      speech2text: true
+      text_embedding: false
+      tts: true
+network:
+  domains:
+    - api.sarvam.ai
+plugins:
+  models:
+    - provider/sarvam.yaml
+meta:
+  version: 0.0.2
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: '3.12'
+    entrypoint: main
+  minimum_dify_version: '1.0.0'
+privacy: PRIVACY.md
+repo: https://github.com/sarvamai/dify-plugin-sarvam
+contact: support@sarvam.ai
+tags:
+  - agent
