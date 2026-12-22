@@ -41,8 +41,9 @@ See the [Bulbul voices guide](https://docs.sarvam.ai/api/api-guides-tutorials/te
 | Model | Languages | Max clip length |
 | --- | --- | --- |
 | `saaras:v4` | 22 Indian languages and English, detected automatically | 30 seconds |
+| `saaras:v4-batch` | 22 Indian languages and English, detected automatically | Up to 2 hours (API limit) |
 
-The transcript comes back in the language that was spoken. Saaras accepts WAV, MP3, AAC, AIFF, OGG, Opus, FLAC, MP4/M4A, AMR, WMA and WebM. Longer audio needs Sarvam's Batch API, which this plugin does not use.
+The transcript comes back in the language that was spoken. Saaras accepts WAV, MP3, AAC, AIFF, OGG, Opus, FLAC, MP4/M4A, AMR, WMA and WebM. For longer audio, select `saaras:v4-batch` explicitly. This initial batch path accepts WAV, keeps Dify's 25 MB upload limit, and waits up to 120 seconds for the batch job. Large files may still exceed the invocation timeout or the upload limit. Batch uses Sarvam's SDK to transfer files through Sarvam-provided storage URLs; the deployment must allow these URLs.
 
 ## Configure
 

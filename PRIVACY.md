@@ -14,7 +14,7 @@ This plugin sends model requests to Sarvam AI at `https://api.sarvam.ai`.
 
 ## Data stored by the plugin
 
-The plugin does not store prompts, responses, images, audio, or API keys. Dify stores the provider credentials and may log requests according to the Dify deployment's own configuration.
+The plugin does not persist prompts, responses, images, audio, or API keys. In batch transcription, audio and results are held in a temporary directory during the request and removed after processing. The batch SDK transfers audio and results via storage URLs issued by Sarvam. Dify stores the provider credentials and may log requests according to the Dify deployment's own configuration.
 
 ## Third parties
 

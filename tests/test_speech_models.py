@@ -13,6 +13,7 @@ from dify_plugin.errors.model import (
     CredentialsValidateFailedError,
     InvokeAuthorizationError,
     InvokeBadRequestError,
+    InvokeConnectionError,
     InvokeRateLimitError,
     InvokeServerUnavailableError,
 )
@@ -257,6 +258,57 @@ def test_stt_error_surfaces_sarvam_message(stt: SarvamSpeech2TextModel) -> None:
             stt._invoke("saaras:v4", {"api_key": "k"}, io.BytesIO(b"ID3data"))
 
 
+def test_batch_stt_transcribes_wav(stt: SarvamSpeech2TextModel) -> None:
+    wav = b"RIFF" + b"\x00" * 4 + b"WAVEfmt " + b"\x00" * 32
+    with patch("models.speech2text.speech2text.SarvamAI") as sdk:
+        job = sdk.return_value.speech_to_text_job.create_job.return_value
+        job.wait_until_complete.return_value.job_state = "Completed"
+        job.get_file_results.return_value = {"successful": [{"file_name": "audio.wav"}], "failed": []}
+
+        def download(directory):
+            audio = Path(directory) / "audio.wav"
+            assert audio.read_bytes() == wav
+            (audio.parent / "audio.wav.json").write_text(json.dumps({"transcript": "hello"}))
+
+        job.download_outputs.side_effect = download
+        assert stt._invoke("saaras:v4-batch", {"api_key": "k"}, io.BytesIO(wav)) == "hello"
+
+    sdk.return_value.speech_to_text_job.create_job.assert_called_once_with(model="saaras:v4", mode="transcribe")
+    job.start.assert_called_once_with()
+    job.wait_until_complete.assert_called_once_with(timeout=120)
+    assert not Path(job.upload_files.call_args.args[0][0]).exists()
+
+
+@pytest.mark.parametrize("status", ["Failed", "Completed"])
+def test_batch_stt_reports_file_failure(stt: SarvamSpeech2TextModel, status: str) -> None:
+    wav = b"RIFF" + b"\x00" * 4 + b"WAVEfmt " + b"\x00" * 32
+    with patch("models.speech2text.speech2text.SarvamAI") as sdk:
+        job = sdk.return_value.speech_to_text_job.create_job.return_value
+        job.wait_until_complete.return_value.job_state = status
+        job.get_file_results.return_value = {"successful": [], "failed": [{"error_message": "bad file"}]}
+        with pytest.raises(InvokeBadRequestError, match="bad file"):
+            stt._invoke("saaras:v4-batch", {"api_key": "k"}, io.BytesIO(wav))
+        job.download_outputs.assert_not_called()
+
+
+def test_batch_stt_timeout(stt: SarvamSpeech2TextModel) -> None:
+    wav = b"RIFF" + b"\x00" * 4 + b"WAVEfmt " + b"\x00" * 32
+    with patch("models.speech2text.speech2text.SarvamAI") as sdk:
+        job = sdk.return_value.speech_to_text_job.create_job.return_value
+        job.wait_until_complete.side_effect = TimeoutError()
+        with pytest.raises(InvokeConnectionError, match="timed out"):
+            stt._invoke("saaras:v4-batch", {"api_key": "k"}, io.BytesIO(wav))
+        job.download_outputs.assert_not_called()
+        assert not Path(job.upload_files.call_args.args[0][0]).exists()
+
+
+def test_batch_stt_rejects_non_wav(stt: SarvamSpeech2TextModel) -> None:
+    with patch("models.speech2text.speech2text.SarvamAI") as sdk:
+        with pytest.raises(InvokeBadRequestError, match="requires WAV"):
+            stt._invoke("saaras:v4-batch", {"api_key": "k"}, io.BytesIO(b"ID3audio"))
+        sdk.assert_not_called()
+
+
 # --- model metadata -------------------------------------------------------
 
 
@@ -284,8 +336,8 @@ def _voices(model: AIModelEntity) -> list[dict]:
 
 
 def test_stt_model() -> None:
-    (model,) = _schemas("speech2text")
-    assert model.model == "saaras:v4"
+    models = {model.model: model for model in _schemas("speech2text")}
+    assert set(models) == {"saaras:v4", "saaras:v4-batch"}
 
 
 def test_provider_and_manifest_enable_speech() -> None:

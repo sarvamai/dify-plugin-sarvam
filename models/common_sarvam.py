@@ -1,5 +1,7 @@
 """Shared helpers for Sarvam's speech APIs (Bulbul text-to-speech and Saaras speech-to-text)."""
 
+from typing import NoReturn
+
 import requests
 from dify_plugin.errors.model import (
     InvokeAuthorizationError,
@@ -44,8 +46,11 @@ class _SarvamSpeechMixin:
             message = (error.get("message") if isinstance(error, dict) else None) or response.text
         except ValueError:
             message = response.text
-        message = f"Sarvam API error {response.status_code}: {message}"
-        status = response.status_code
+        _SarvamSpeechMixin._raise_api_error(response.status_code, message)
+
+    @staticmethod
+    def _raise_api_error(status: int, message: str) -> NoReturn:
+        message = f"Sarvam API error {status}: {message}"
         if status == 408:
             raise InvokeConnectionError(message)
         if status in (401, 403):
