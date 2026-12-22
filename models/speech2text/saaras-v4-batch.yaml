@@ -1,0 +1,8 @@
+model: saaras:v4-batch
+label:
+  en_US: saaras:v4 (batch, WAV)
+  zh_Hans: saaras:v4 (batch, WAV)
+model_type: speech2text
+model_properties:
+  file_upload_limit: 25
+  supported_file_extensions: wav
