@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+import requests
 import yaml
 
 from dify_plugin.entities.model import AIModelEntity
@@ -17,6 +18,7 @@ from dify_plugin.errors.model import (
     InvokeServerUnavailableError,
 )
 from models.llm.llm import USER_AGENT
+from models.speech2text.batch import extract_transcript
 from models.speech2text.speech2text import SarvamSpeech2TextModel, _detect_audio_type
 from models.tts.tts import SarvamText2SpeechModel
 
@@ -320,3 +322,140 @@ def test_speech_408_is_a_connection_error() -> None:
 
     with pytest.raises(InvokeConnectionError):
         _SarvamSpeechMixin._raise_for_status(Resp())
+
+
+# --- batch transcription --------------------------------------------------
+
+
+class _BatchResponse:
+    def __init__(self, payload=None, ok=True, status_code=200, text=""):
+        self._payload = payload if payload is not None else {}
+        self.ok = ok
+        self.status_code = status_code
+        self.text = text
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if not self.ok:
+            raise requests.HTTPError(f"status {self.status_code}")
+
+
+def _router(*, init=None, upload=None, start=None, status=None, download=None):
+    """One dispatcher for the shared `requests` module.
+
+    Both modules import the same `requests` object, so patching one path patches
+    both. Routing on the URL keeps each test honest about what was called.
+    """
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs))
+        if url.endswith("/speech-to-text/job/v1"):
+            return init
+        if url.endswith("/upload-files"):
+            return upload
+        if url.endswith("/start"):
+            return start
+        if url.endswith("/download-files"):
+            return download
+        return _rest_too_long()
+
+    return post, calls
+
+
+def _rest_too_long(*_args, **_kwargs):
+    return _BatchResponse(
+        {"error": {"message": "Audio duration exceeds the 30 second limit"}},
+        ok=False,
+        status_code=400,
+        text="Audio duration exceeds the 30 second limit",
+    )
+
+
+_LONG = b"RIFF....WAVE" + b"\x00" * 64
+
+
+def test_long_audio_falls_back_to_batch(stt: SarvamSpeech2TextModel) -> None:
+    status = {"job_state": "Completed", "job_details": [{"outputs": [{"file_name": "0.json"}]}]}
+    post, calls = _router(
+        init=_BatchResponse({"job_id": "job_1"}),
+        upload=_BatchResponse({"upload_urls": {"audio.wav": {"file_url": "https://up/x"}}}),
+        start=_BatchResponse({"job_state": "Running"}),
+        download=_BatchResponse({"download_urls": {"0.json": {"file_url": "https://down/0.json"}}}),
+    )
+    with (
+        patch("models.speech2text.batch.requests.post", side_effect=post),
+        patch("models.speech2text.batch.requests.put", return_value=_BatchResponse(ok=True)),
+        patch("models.speech2text.batch.requests.get") as get,
+        patch("models.speech2text.batch.time.sleep"),
+    ):
+        get.side_effect = [_BatchResponse(status), _BatchResponse({"transcript": "namaste"})]
+        transcript = stt._invoke("saaras:v4", {"api_key": "k"}, io.BytesIO(_LONG))
+
+    assert transcript == "namaste"
+    job_calls = [url for url, _ in calls if "/job/v1" in url]
+    assert job_calls[0].endswith("/speech-to-text/job/v1")
+    init_call = next(kwargs for url, kwargs in calls if url.endswith("/speech-to-text/job/v1"))
+    assert init_call["json"] == {"job_parameters": {"model": "saaras:v4", "mode": "transcribe"}}
+
+
+def test_short_audio_never_starts_a_job(stt: SarvamSpeech2TextModel) -> None:
+    with patch(
+        "models.speech2text.batch.requests.post",
+        return_value=_BatchResponse({"transcript": "short clip"}),
+    ) as post:
+        assert stt._invoke("saaras:v4", {"api_key": "k"}, io.BytesIO(b"ID3abc")) == "short clip"
+    assert post.call_count == 1
+    assert "/job/" not in post.call_args.args[0]
+
+
+def test_batch_failure_surfaces_the_reason(stt: SarvamSpeech2TextModel) -> None:
+    status = {"job_state": "Failed", "error_message": "unsupported codec"}
+    post, _ = _router(
+        init=_BatchResponse({"job_id": "job_2"}),
+        upload=_BatchResponse({"upload_urls": {"audio.wav": {"file_url": "https://up/x"}}}),
+        start=_BatchResponse({"job_state": "Running"}),
+    )
+    with (
+        patch("models.speech2text.batch.requests.post", side_effect=post),
+        patch("models.speech2text.batch.requests.put", return_value=_BatchResponse(ok=True)),
+        patch("models.speech2text.batch.requests.get", return_value=_BatchResponse(status)),
+        patch("models.speech2text.batch.time.sleep"),
+    ):
+        with pytest.raises(InvokeBadRequestError, match="unsupported codec"):
+            stt._invoke("saaras:v4", {"api_key": "k"}, io.BytesIO(_LONG))
+
+
+def test_batch_poll_timeout_raises(stt: SarvamSpeech2TextModel) -> None:
+    post, _ = _router(
+        init=_BatchResponse({"job_id": "job_3"}),
+        upload=_BatchResponse({"upload_urls": {"audio.wav": {"file_url": "https://up/x"}}}),
+        start=_BatchResponse({"job_state": "Running"}),
+    )
+    with (
+        patch("models.speech2text.batch.requests.post", side_effect=post),
+        patch("models.speech2text.batch.requests.put", return_value=_BatchResponse(ok=True)),
+        patch(
+            "models.speech2text.batch.requests.get",
+            return_value=_BatchResponse({"job_state": "Running"}),
+        ),
+        patch("models.speech2text.batch.time.sleep"),
+        patch("models.speech2text.batch.POLL_TIMEOUT", 0.0),
+    ):
+        with pytest.raises(InvokeServerUnavailableError):
+            stt._invoke("saaras:v4", {"api_key": "k"}, io.BytesIO(_LONG))
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ({"transcript": "hello"}, "hello"),
+        ({"diarized_transcript": [{"transcript": "a"}, {"transcript": "b"}]}, "a b"),
+        ([{"transcript": "x"}, {"transcript": "y"}], "x y"),
+        ({"nothing": 1}, None),
+    ],
+)
+def test_extract_transcript_shapes(payload, expected) -> None:
+    assert extract_transcript(payload) == expected

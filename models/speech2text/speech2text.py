@@ -5,10 +5,28 @@ from dify_plugin import Speech2TextModel
 from dify_plugin.errors.model import CredentialsValidateFailedError, InvokeBadRequestError
 
 from ..common_sarvam import REQUEST_TIMEOUT, _SarvamSpeechMixin
+from .batch import transcribe_batch
 
 # Sarvam rejects uploads without an audio content type. Dify hands the plugin a
 # temporary file with no usable name, so the type is detected from the file header.
 _DEFAULT_TYPE = ("audio.mp3", "audio/mpeg")
+
+# Sarvam's REST endpoint takes clips up to 30 seconds. When it rejects a longer
+# file, the same audio is retried through the batch job API instead.
+_REST_LIMIT_HINTS = (
+    "duration",
+    "too long",
+    "longer than",
+    "exceed",
+    "maximum",
+    "30 second",
+    "size",
+)
+
+
+def _is_length_rejection(message: str) -> bool:
+    lowered = message.lower()
+    return any(hint in lowered for hint in _REST_LIMIT_HINTS)
 
 
 def _detect_audio_type(header: bytes) -> tuple[str, str]:
@@ -34,8 +52,10 @@ def _detect_audio_type(header: bytes) -> tuple[str, str]:
 
 
 class SarvamSpeech2TextModel(_SarvamSpeechMixin, Speech2TextModel):
-    """Saaras speech-to-text through Sarvam's REST API (clips up to 30 seconds).
+    """Saaras speech-to-text.
 
+    Short clips go through the REST endpoint; recordings longer than its 30-second
+    limit are retried through the batch job API, which accepts up to two hours.
     The spoken language is detected automatically, and the transcript is returned
     in the language that was spoken.
     """
@@ -55,6 +75,16 @@ class SarvamSpeech2TextModel(_SarvamSpeechMixin, Speech2TextModel):
         if not audio:
             raise InvokeBadRequestError("Speech-to-text input must not be empty")
         filename, content_type = _detect_audio_type(audio[:64])
+        try:
+            return self._transcribe_rest(model, credentials, audio, filename, content_type)
+        except InvokeBadRequestError as exc:
+            if not _is_length_rejection(str(exc)):
+                raise
+        return self._transcribe_batch(model, credentials, audio, filename, content_type)
+
+    def _transcribe_rest(
+        self, model: str, credentials: dict, audio: bytes, filename: str, content_type: str
+    ) -> str:
         response = requests.post(
             f"{self._api_root(credentials)}/speech-to-text",
             headers=self._headers(credentials),
@@ -69,3 +99,15 @@ class SarvamSpeech2TextModel(_SarvamSpeechMixin, Speech2TextModel):
         if not isinstance(transcript, str):
             raise InvokeBadRequestError("Sarvam returned no transcript")
         return transcript
+
+    def _transcribe_batch(
+        self, model: str, credentials: dict, audio: bytes, filename: str, content_type: str
+    ) -> str:
+        return transcribe_batch(
+            headers=self._headers(credentials),
+            audio=audio,
+            filename=filename,
+            content_type=content_type,
+            model=model,
+            raise_for_status=self._raise_for_status,
+        )
