@@ -13,7 +13,7 @@ def test_provider_identity() -> None:
     provider = load_yaml(ROOT / "provider" / "sarvam.yaml")
     assert provider["provider"] == "sarvam"
     assert provider["label"]["en_US"] == "Sarvam"
-    assert provider["supported_model_types"] == ["llm", "tts", "speech2text"]
+    assert provider["supported_model_types"] == ["llm", "tts", "speech2text", "text-embedding"]
     assert provider["configurate_methods"] == ["predefined-model"]
 
 

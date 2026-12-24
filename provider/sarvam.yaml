@@ -24,6 +24,7 @@ supported_model_types:
   - llm
   - tts
   - speech2text
+  - text-embedding
 configurate_methods:
   - predefined-model
 provider_credential_schema:
@@ -48,6 +49,9 @@ models:
   speech2text:
     predefined:
       - models/speech2text/*.yaml
+  text-embedding:
+    predefined:
+      - models/text_embedding/*.yaml
 extra:
   python:
     provider_source: provider/sarvam.py
@@ -55,3 +59,4 @@ extra:
       - models/llm/llm.py
       - models/tts/tts.py
       - models/speech2text/speech2text.py
+      - models/text_embedding/text_embedding.py

@@ -291,7 +291,7 @@ def test_stt_model() -> None:
 def test_provider_and_manifest_enable_speech() -> None:
     provider = yaml.safe_load((ROOT / "provider" / "sarvam.yaml").read_text())
     manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
-    assert provider["supported_model_types"] == ["llm", "tts", "speech2text"]
+    assert provider["supported_model_types"] == ["llm", "tts", "speech2text", "text-embedding"]
     assert "models/tts/tts.py" in provider["extra"]["python"]["model_sources"]
     assert "models/speech2text/speech2text.py" in provider["extra"]["python"]["model_sources"]
     permission = manifest["resource"]["permission"]["model"]
