@@ -2,6 +2,8 @@ import base64
 import glob
 import io
 import json
+import re
+from itertools import product
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,7 +20,7 @@ from dify_plugin.errors.model import (
 )
 from models.llm.llm import USER_AGENT
 from models.speech2text.speech2text import SarvamSpeech2TextModel, _detect_audio_type
-from models.tts.tts import SarvamText2SpeechModel
+from models.tts.tts import SarvamText2SpeechModel, _strip_markdown_links
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -161,6 +163,31 @@ def test_long_text_is_split_under_the_limit(tts: SarvamText2SpeechModel) -> None
 )
 def test_reasoning_and_markdown_are_not_spoken(text: str, spoken: str) -> None:
     assert SarvamText2SpeechModel._speakable_text(text) == spoken
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("[incomplete [label", "[incomplete [label"),
+        ("![alt](image) and [label](target)", "alt and label"),
+        ("[nested [label](target)", "nested [label"),
+        ("[[bad] text [valid](example)", "[[bad] text valid"),
+        ("[label](unfinished", "[label](unfinished"),
+        ("!" + "[" * 16_000, "!" + "[" * 16_000),
+        ("[" * 4_000 + "](unfinished target", "[" * 4_000 + "](unfinished target"),
+    ],
+)
+def test_link_cleanup(text: str, expected: str) -> None:
+    assert _strip_markdown_links(text) == expected
+
+
+def test_link_cleanup_preserves_previous_regex_semantics() -> None:
+    # Compare all short combinations of Markdown delimiters and ordinary text.
+    original = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+    for length in range(7):
+        for chars in product("![]()x", repeat=length):
+            text = "".join(chars)
+            assert _strip_markdown_links(text) == original.sub(r"\1", text)
 
 
 def test_answer_with_reasoning_sends_only_the_answer(tts: SarvamText2SpeechModel) -> None:

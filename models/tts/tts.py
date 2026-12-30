@@ -37,7 +37,6 @@ _THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE
 _REASONING_TAIL = re.compile(r"^.*</think>", re.DOTALL | re.IGNORECASE)
 _DETAILS_BLOCK = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
 _STRAY_TAG = re.compile(r"</?(?:details|summary)\b[^>]*>", re.IGNORECASE)
-_MARKDOWN_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 # Markdown is removed only where it is structure, never inside ordinary text such as
 # "C#", "5 > 3" or "~Rs 500".
 _CODE_FENCE_LINE = re.compile(r"^[ \t]*(?:```|~~~).*(?:\n|$)", re.MULTILINE)
@@ -52,6 +51,31 @@ _STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
 _INLINE_CODE = re.compile(r"`+([^`\n]*)`+")
 # Left over when a bold or strikethrough span crosses one of Dify's sentence chunks.
 _STRAY_EMPHASIS = re.compile(r"\*\*|~~|(?<!\w)__|__(?!\w)|`")
+
+
+def _strip_markdown_links(text: str) -> str:
+    """Replace links and images with their labels, without rescanning incomplete markup."""
+    parts: list[str] = []
+    copied = search = 0
+    while (opening := text.find("[", search)) != -1:
+        closing = text.find("]", opening + 1)
+        if closing == -1:
+            break
+        # Every opening bracket before this closing bracket has the same
+        # first possible label end. If it isn't a link, skip them all.
+        if not text.startswith("](", closing):
+            search = closing + 1
+            continue
+        end = text.find(")", closing + 2)
+        if end == -1:
+            break
+        start = opening - 1 if opening > copied and text[opening - 1] == "!" else opening
+        parts.extend((text[copied:start], text[opening + 1:closing]))
+        copied = search = end + 1
+    if not parts:
+        return text
+    parts.append(text[copied:])
+    return "".join(parts)
 
 
 class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
@@ -90,7 +114,7 @@ class SarvamText2SpeechModel(_SarvamSpeechMixin, TTSModel):
         text = _HEADING_CLOSE.sub(r"\1", text)
         text = _TABLE_ROW.sub(lambda m: ", ".join(c.strip() for c in m.group(1).split("|") if c.strip()), text)
         text = _LINE_PREFIX.sub("", text)
-        text = _MARKDOWN_LINK.sub(r"\1", text)
+        text = _strip_markdown_links(text)
         text = _BOLD.sub(r"\2", text)
         text = _STRIKE.sub(r"\1", text)
         text = _ITALIC.sub(r"\1", text)
